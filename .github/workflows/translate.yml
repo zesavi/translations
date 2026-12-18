@@ -1,0 +1,79 @@
+name: Translate new and changed keys
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'locales/*/en.json'
+      - 'languages.json'
+      - 'glossary.json'
+  workflow_dispatch:
+    inputs:
+      language:
+        description: 'Only these languages, comma separated (empty for all)'
+        required: false
+        type: string
+      force:
+        description: 'Retranslate every machine translated key'
+        required: false
+        type: boolean
+        default: false
+
+# One run at a time; a newer push waits for the running one
+concurrency:
+  group: translate
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Translate
+        env:
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
+          LANGUAGE: ${{ inputs.language }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=(--summary translation-summary.md)
+          if [ -n "$LANGUAGE" ]; then args+=(--language "$LANGUAGE"); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          node scripts/translate-missing.mjs "${args[@]}"
+
+      # The result goes into the pull request body; check.yml runs again on the pull request
+      - name: Check
+        continue-on-error: true
+        run: npm run check -- --summary check-summary.md
+
+      - name: Build pull request body
+        run: |
+          {
+            cat translation-summary.md
+            echo
+            cat check-summary.md
+            echo
+            echo "Review the wording before merging. Merging syncs the translations into fe_react and frontend."
+          } > pr-body.md
+
+      # A token other than GITHUB_TOKEN, so the checks run on the bot pull request
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          branch: bot/translations
+          base: main
+          add-paths: |
+            locales/**
+            translation-state.json
+          commit-message: 'chore: machine-translate new and changed keys'
+          title: 'Machine translations for new and changed keys'
+          body-path: pr-body.md
+          delete-branch: true

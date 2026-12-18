@@ -1,0 +1,22 @@
+{
+  "name": "@clypp/translations",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UI translations of the Clypp Angular and React apps",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test",
+    "translate": "node scripts/translate-missing.mjs",
+    "review:export": "node scripts/review-export.mjs",
+    "review:import": "node scripts/review-import.mjs",
+    "sync-apps": "node scripts/sync-apps.mjs",
+    "sync-languages": "node scripts/sync-languages.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

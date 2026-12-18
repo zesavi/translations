@@ -1,0 +1,15 @@
+{
+  "languages": [
+    { "code": "en", "name": "English", "enabled": true },
+    { "code": "de", "name": "Deutsch", "enabled": true },
+    { "code": "fr", "name": "Français", "enabled": true }
+  ],
+  "aliases": {
+    "cmn": "zh",
+    "yue": "zh-Hant",
+    "zh-HK": "zh-Hant",
+    "zh-MO": "zh-Hant",
+    "zh-TW": "zh-Hant"
+  },
+  "regional": ["pt-BR"]
+}

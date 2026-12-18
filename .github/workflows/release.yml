@@ -1,0 +1,99 @@
+name: Release and sync apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'locales/**'
+      - 'languages.json'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  APPS_BASE_BRANCH: development
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Skips the release while a language is incomplete, for example before the bot pull request is merged
+      - name: Check every language against English
+        id: check
+        run: |
+          if npm run check; then echo "complete=true" >> "$GITHUB_OUTPUT"; else
+            echo "::notice title=Release skipped::A language is incomplete. The release runs after the bot pull request is merged."
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.check.outputs.complete == 'true'
+        name: Tag the next version
+        id: version
+        run: |
+          last=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -z "$last" ]; then next=v1.0.0; else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="v${major}.${minor}.$((patch + 1))"
+          fi
+          git tag "$next"
+          git push origin "$next"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+
+      - if: steps.check.outputs.complete == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: zesavi/fe_react
+          ref: ${{ env.APPS_BASE_BRANCH }}
+          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          path: apps/fe_react
+
+      - if: steps.check.outputs.complete == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: zesavi/frontend
+          ref: ${{ env.APPS_BASE_BRANCH }}
+          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          path: apps/frontend
+
+      - if: steps.check.outputs.complete == 'true'
+        name: Copy translations into the apps
+        run: node scripts/sync-apps.mjs --react apps/fe_react --angular apps/frontend
+
+      - if: steps.check.outputs.complete == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          path: apps/fe_react
+          branch: translations/sync
+          base: ${{ env.APPS_BASE_BRANCH }}
+          commit-message: 'chore: update translations to ${{ steps.version.outputs.tag }}'
+          title: 'Update translations to ${{ steps.version.outputs.tag }}'
+          body: 'Generated from zesavi/translations ${{ steps.version.outputs.tag }}. Edit translations in that repo, not here.'
+          delete-branch: true
+
+      - if: steps.check.outputs.complete == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          path: apps/frontend
+          branch: translations/sync
+          base: ${{ env.APPS_BASE_BRANCH }}
+          commit-message: 'chore: update translations to ${{ steps.version.outputs.tag }}'
+          title: 'Update translations to ${{ steps.version.outputs.tag }}'
+          body: 'Generated from zesavi/translations ${{ steps.version.outputs.tag }}. Edit translations in that repo, not here.'
+          delete-branch: true

@@ -1,0 +1,7 @@
+node_modules/
+review/
+*.md.tmp
+translation-summary.md
+check-summary.md
+pr-body.md
+.DS_Store
