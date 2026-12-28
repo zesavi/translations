@@ -3,7 +3,7 @@ name: Translate and publish
 # Runs when texts change on the main branch, or by hand
 on:
   push:
-    branches: [main, poc/shared-translations]
+    branches: [main]
     paths:
       - 'locales/**'
       - 'languages.json'
