@@ -1,0 +1,38 @@
+{
+  "version": "v1.0.0",
+  "fallback": "en",
+  "bundled": [
+    "en",
+    "de",
+    "fr"
+  ],
+  "languages": [
+    {
+      "code": "en",
+      "name": "English",
+      "rtl": false
+    },
+    {
+      "code": "de",
+      "name": "Deutsch",
+      "rtl": false
+    },
+    {
+      "code": "fr",
+      "name": "Français",
+      "rtl": false
+    },
+    {
+      "code": "pl",
+      "name": "Polski",
+      "rtl": false
+    }
+  ],
+  "aliases": {
+    "cmn": "zh",
+    "yue": "zh-Hant",
+    "zh-HK": "zh-Hant",
+    "zh-MO": "zh-Hant",
+    "zh-TW": "zh-Hant"
+  }
+}
