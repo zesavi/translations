@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseClyppAiTranslations, createClyppAiProvider } from '../scripts/lib/clyppai.mjs';
-import { assignProviders, createDeeplProvider } from '../scripts/lib/providers.mjs';
+import { createClyppAiProvider } from '../scripts/lib/clyppai.mjs';
+import { createGeminiProvider } from '../scripts/lib/gemini.mjs';
+import { describeLanguage, parseTranslations } from '../scripts/lib/llmPrompt.mjs';
+import { assignProviders } from '../scripts/lib/providers.mjs';
 
 /** Replaces fetch with a recorder that answers every request with the given JSON */
 function recordRequests(answer) {
@@ -14,28 +16,35 @@ function recordRequests(answer) {
   return { requests, restore: () => (globalThis.fetch = originalFetch) };
 }
 
-test('lists DeepL targets without a request body type', async () => {
-  const { requests, restore } = recordRequests([{ language: 'PL' }]);
+test('sends Gemini translations with the key header and reads the JSON answer', async () => {
+  const { requests, restore } = recordRequests({
+    candidates: [{ content: { parts: [{ text: '{"translations": ["Zapisz"]}' }] } }],
+  });
   try {
-    const targets = await createDeeplProvider('key:fx').listTargets();
-    assert.ok(targets.has('PL'));
-    assert.equal(requests[0].init.headers['Content-Type'], undefined);
-    assert.ok(requests[0].url.startsWith('https://api-free.deepl.com/'));
+    const texts = await createGeminiProvider('key', { model: 'test-model' }).translate(['Save'], 'pl');
+    assert.deepEqual(texts, ['Zapisz']);
+    assert.equal(requests[0].url, 'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent');
+    assert.equal(requests[0].init.headers['x-goog-api-key'], 'key');
+    const body = JSON.parse(requests[0].init.body);
+    assert.match(body.systemInstruction.parts[0].text, /into Polish/);
+    assert.equal(body.generationConfig.responseMimeType, 'application/json');
   } finally {
     restore();
   }
 });
 
-test('sends DeepL translations as JSON', async () => {
-  const { requests, restore } = recordRequests({ translations: [{ text: 'Zapisz' }] });
+test('returns empty Gemini texts when the answer has no candidates', async () => {
+  const { restore } = recordRequests({ promptFeedback: { blockReason: 'OTHER' } });
   try {
-    const texts = await createDeeplProvider('key').translate(['Save'], 'PL');
-    assert.deepEqual(texts, ['Zapisz']);
-    assert.equal(requests[0].init.headers['Content-Type'], 'application/json');
-    assert.equal(JSON.parse(requests[0].init.body).target_lang, 'PL');
+    assert.deepEqual(await createGeminiProvider('key').translate(['Save', 'Cancel'], 'pl'), ['', '']);
   } finally {
     restore();
   }
+});
+
+test('names regional languages for the model', () => {
+  assert.equal(describeLanguage('pt'), 'European Portuguese');
+  assert.equal(describeLanguage('nl'), 'Dutch');
 });
 
 test('sends ClyppAI lite translations as a PATCH with the token and reads the JSON answer', async () => {
@@ -59,14 +68,15 @@ test('sends ClyppAI lite translations as a PATCH with the token and reads the JS
 });
 
 test('returns empty ClyppAI texts when the answer has a different number of items', () => {
-  assert.deepEqual(parseClyppAiTranslations('{"translations": ["Zapisz"]}', 2), ['', '']);
-  assert.deepEqual(parseClyppAiTranslations(JSON.stringify('["a","b"]'), 2), ['a', 'b']);
+  assert.deepEqual(parseTranslations('{"translations": ["Zapisz"]}', 2), ['', '']);
+  assert.deepEqual(parseTranslations(JSON.stringify('["a","b"]'), 2), ['a', 'b']);
+  assert.deepEqual(parseTranslations('not json', 1), ['']);
 });
 
 test('assigns the next supporting provider as fallback', async () => {
-  const deepl = { listTargets: async () => new Set(['PL']), resolveTarget: (language, targets) => (targets.has(language.toUpperCase()) ? language.toUpperCase() : null) };
+  const mainProvider = { listTargets: async () => new Set(['PL']), resolveTarget: (language, targets) => (targets.has(language.toUpperCase()) ? language.toUpperCase() : null) };
   const clyppai = createClyppAiProvider('secret');
-  const { assignments, unsupported } = await assignProviders([deepl, clyppai], ['pl', 'bs']);
+  const { assignments, unsupported } = await assignProviders([mainProvider, clyppai], ['pl', 'bs']);
   assert.deepEqual(unsupported, []);
   assert.equal(assignments.get('pl').target, 'PL');
   assert.equal(assignments.get('pl').fallback.provider, clyppai);

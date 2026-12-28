@@ -159,3 +159,9 @@ The `enabled` flag is gone. Every language with files for both apps is copied in
 - All languages, English included, are edited only here.
 - A push or manual run translates, commits, tags the next `v1.0.N`, writes `manifest.json` and purges the jsDelivr cache.
 - The app import, sync pull requests, hourly check and bot token were removed.
+
+## Update (2026-12-28): the apps load translations from the clypp-translations bucket
+
+- jsDelivr is no longer used. The workflow uploads each published version to `gs://clypp-translations` (project `clypp-development`), signed in with Workload Identity.
+- The apps read `https://storage.googleapis.com/clypp-translations/manifest.json` and then `<version>/locales/<namespace>/<code>.json`.
+- The root manifest is served with `no-cache`, version files with a one year immutable cache. Setup: `docs/BUCKET_SETUP.md`.

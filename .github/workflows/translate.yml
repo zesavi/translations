@@ -37,6 +37,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,7 +53,9 @@ jobs:
       # Without a language list only languages that already have files are translated, so a run never starts all languages by itself
       - name: Translate new and changed keys
         env:
-          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_MIN_INTERVAL_MS: ${{ vars.GEMINI_MIN_INTERVAL_MS }}
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
           CLYPPAI_API_TOKEN: ${{ secrets.CLYPPAI_API_TOKEN }}
           CLYPPAI_API_URL: ${{ vars.CLYPPAI_API_URL }}
@@ -86,7 +89,7 @@ jobs:
           git pull --rebase origin "$BRANCH"
           git push origin "HEAD:$BRANCH"
 
-      # The apps read manifest.json from the newest tag through jsDelivr and then load files of that exact version
+      # The apps read manifest.json from the bucket and then load the files of that exact version
       - name: Publish a new version
         if: ${{ !cancelled() }}
         env:
@@ -107,14 +110,36 @@ jobs:
           git push origin "HEAD:$BRANCH" "$next"
           echo "Published $next" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Refresh the jsDelivr cache
-        if: ${{ !cancelled() }}
+      # Uses Workload Identity, set up once as described in docs/BUCKET_SETUP.md
+      - name: Sign in to Google Cloud
+        id: gcp-auth
+        if: ${{ !cancelled() && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: ${{ !cancelled() && steps.gcp-auth.outcome == 'success' }}
+
+      # Uploads only when the bucket serves an older version. The root manifest goes last, so apps never see a version whose files are missing
+      - name: Upload to the translations bucket
+        if: ${{ !cancelled() && steps.gcp-auth.outcome == 'success' }}
+        env:
+          BUCKET: ${{ vars.TRANSLATIONS_BUCKET || 'clypp-translations' }}
         run: |
-          for url in \
-            'https://purge.jsdelivr.net/gh/zesavi/translations@latest/manifest.json' \
-            'https://purge.jsdelivr.net/gh/zesavi/translations/manifest.json'; do
-            curl -fsS "$url" > /dev/null || echo "::warning::Purge failed for $url, apps pick up the new version within 12 hours"
-          done
+          version=$(node -p "require('./manifest.json').version")
+          live=$(curl -fsS "https://storage.googleapis.com/$BUCKET/manifest.json" 2>/dev/null | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version" 2>/dev/null || true)
+          if [ "$live" = "$version" ]; then echo "$version is already in the bucket"; exit 0; fi
+          immutable='public, max-age=31536000, immutable'
+          gcloud storage cp -r locales "gs://$BUCKET/$version/" --cache-control="$immutable" --content-type=application/json
+          gcloud storage cp manifest.json "gs://$BUCKET/$version/manifest.json" --cache-control="$immutable" --content-type=application/json
+          gcloud storage cp manifest.json "gs://$BUCKET/manifest.json" --cache-control='no-cache, max-age=0' --content-type=application/json
+          echo "Uploaded $version to gs://$BUCKET (was ${live:-empty})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Warn when the bucket is not set up
+        if: ${{ !cancelled() && vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' }}
+        run: echo "::warning title=Not uploaded::Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT as described in docs/BUCKET_SETUP.md"
 
       # Keeps one open issue listing the texts without a translation, comments when the list changes so watchers get an email, and closes it when nothing is left
       - name: Update the translation report issue

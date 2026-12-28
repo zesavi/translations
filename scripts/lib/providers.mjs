@@ -1,38 +1,10 @@
-const CONTEXT =
-  'User interface text of Clypp, a web app for creating, editing and translating work instruction videos. Keep translations short.';
-const DEEPL_CODES = { en: 'EN-US', pt: 'PT-PT', 'pt-BR': 'PT-BR', zh: 'ZH-HANS', 'zh-Hant': 'ZH-HANT' };
-const GOOGLE_CODES = { zh: 'zh-CN', 'zh-Hant': 'zh-TW', nb: 'no', pt: 'pt-PT', 'pt-BR': 'pt' };
 import { createClyppAiProvider } from './clyppai.mjs';
+import { createGeminiProvider } from './gemini.mjs';
 import { fetchWithRetry } from './http.mjs';
 
 export { QuotaExceededError, fetchWithRetry } from './http.mjs';
 
-/** Creates the DeepL provider for an API key, using the free API for keys ending in :fx */
-export function createDeeplProvider(apiKey, apiUrl) {
-  const baseUrl = apiUrl ?? (apiKey.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com');
-  const headers = { Authorization: `DeepL-Auth-Key ${apiKey}` };
-  return {
-    name: 'DeepL',
-    batchSize: 50,
-    async listTargets() {
-      const response = await fetchWithRetry(`${baseUrl}/v2/languages?type=target`, { headers });
-      return new Set((await response.json()).map((entry) => entry.language.toUpperCase()));
-    },
-    resolveTarget(language, targets) {
-      const candidates = [DEEPL_CODES[language], language.toUpperCase(), language.split('-')[0].toUpperCase()];
-      return candidates.find((candidate) => candidate && targets.has(candidate)) ?? null;
-    },
-    async translate(texts, target) {
-      const body = { text: texts, source_lang: 'EN', target_lang: target, tag_handling: 'html', context: CONTEXT };
-      const response = await fetchWithRetry(`${baseUrl}/v2/translate`, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body, preserve_formatting: true }),
-      });
-      return (await response.json()).translations.map((translation) => translation.text);
-    },
-  };
-}
+const GOOGLE_CODES = { zh: 'zh-CN', 'zh-Hant': 'zh-TW', nb: 'no', pt: 'pt-PT', 'pt-BR': 'pt' };
 
 /** Creates the Google Cloud Translation provider for an API key */
 export function createGoogleProvider(apiKey) {
@@ -62,7 +34,10 @@ export function createGoogleProvider(apiKey) {
 /** Returns the providers that have an API key in the environment, in order of preference */
 export function createProvidersFromEnv(env = process.env) {
   const providers = [];
-  if (env.DEEPL_API_KEY) providers.push(createDeeplProvider(env.DEEPL_API_KEY, env.DEEPL_API_URL));
+  if (env.GEMINI_API_KEY) {
+    const options = { model: env.GEMINI_MODEL || undefined, minIntervalMs: Number(env.GEMINI_MIN_INTERVAL_MS) || 0 };
+    providers.push(createGeminiProvider(env.GEMINI_API_KEY, options));
+  }
   if (env.GOOGLE_TRANSLATE_API_KEY) providers.push(createGoogleProvider(env.GOOGLE_TRANSLATE_API_KEY));
   if (env.CLYPPAI_API_TOKEN) providers.push(createClyppAiProvider(env.CLYPPAI_API_TOKEN, env.CLYPPAI_API_URL || undefined));
   return providers;

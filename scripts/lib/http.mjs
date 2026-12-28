@@ -11,6 +11,10 @@ export async function fetchWithRetry(url, init, attempt = 1) {
   if (response.status === QUOTA_STATUS) {
     throw new QuotaExceededError(`The ${new URL(url).host} character allowance is used up: ${await response.text()}`);
   }
+  // A rate limit that outlasts every retry is treated as a used up allowance, so the fallback provider takes over
+  if (response.status === 429 && attempt >= MAX_ATTEMPTS) {
+    throw new QuotaExceededError(`The ${new URL(url).host} rate limit or daily quota is used up: ${await response.text()}`);
+  }
   if (!RETRY_STATUSES.has(response.status) || attempt >= MAX_ATTEMPTS) {
     throw new Error(`Request to ${new URL(url).host} failed with ${response.status}: ${await response.text()}`);
   }

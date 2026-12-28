@@ -1,4 +1,4 @@
-// Usage: DEEPL_API_KEY=... CLYPPAI_API_TOKEN=... node scripts/translate-missing.mjs [--language pl,cs | --only-started] [--namespace react] [--force] [--summary file.md]
+// Usage: GEMINI_API_KEY=... CLYPPAI_API_TOKEN=... node scripts/translate-missing.mjs [--language pl,cs | --only-started] [--namespace react] [--force] [--summary file.md]
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -44,7 +44,7 @@ async function readSelection() {
 async function prepareProviders(languages) {
   if (!languages.length) return new Map();
   const providers = createProvidersFromEnv();
-  if (!providers.length) throw new Error('Set DEEPL_API_KEY, GOOGLE_TRANSLATE_API_KEY or CLYPPAI_API_TOKEN');
+  if (!providers.length) throw new Error('Set GEMINI_API_KEY, GOOGLE_TRANSLATE_API_KEY or CLYPPAI_API_TOKEN');
   const { assignments, unsupported } = await assignProviders(providers, languages);
   if (unsupported.length) throw new Error(`No provider supports: ${unsupported.join(', ')}`);
   return assignments;
