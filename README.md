@@ -31,7 +31,9 @@ Editing a language file here (for example a wording fix in `pl.json`) and pushin
 
 ### Starting a language
 
-Automatic runs only keep languages up to date that already have a file. A new language starts with a manual run that names it, for example language `es,it,pl`. Leaving language empty in a manual run translates every language in `languages.json`.
+Automatic runs only keep languages up to date that already have a file. A new language starts with a manual run that names it, for example language `es,it,pl`. Leaving language empty in a manual run with app `both`, `react` or `angular` translates every language in `languages.json`.
+
+App `none` only translates the files in this repo and commits them here. It reads no app and opens no pull request, so it needs only `DEEPL_API_KEY`. With language empty it fills gaps in languages that already have a file.
 
 ## Adding languages
 

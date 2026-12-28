@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: 'Apps to import from and sync to'
+        description: 'Apps to import from and sync to (none: only translate the files in this repo)'
         type: choice
-        options: [both, react, angular]
+        options: [both, react, angular, none]
         default: both
       language:
         description: 'Only these languages, comma separated (empty for all)'
@@ -44,6 +44,7 @@ jobs:
       react: ${{ steps.select.outputs.react }}
       angular: ${{ steps.select.outputs.angular }}
       sources: ${{ steps.select.outputs.sources }}
+      translate_only: ${{ steps.select.outputs.translate_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,6 +67,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_APP: ${{ inputs.app }}
         run: |
+          if [ "$EVENT" = workflow_dispatch ] && [ "$INPUT_APP" = none ]; then
+            echo "Translate only: the apps are not read"
+            printf 'react=false\nangular=false\nsources={}\ntranslate_only=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           stored=$(cat app-sources.json 2>/dev/null || echo '{}')
           sources='{}'
           for app in react angular; do
@@ -95,7 +101,7 @@ jobs:
 
   translate:
     needs: detect
-    if: needs.detect.outputs.react == 'true' || needs.detect.outputs.angular == 'true'
+    if: needs.detect.outputs.react == 'true' || needs.detect.outputs.angular == 'true' || needs.detect.outputs.translate_only == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -146,7 +152,8 @@ jobs:
           echo "args=$args" >> "$GITHUB_OUTPUT"
 
       # English, German and French are owned by the apps and copied from development first
-      - name: Import English, German and French from the apps
+      - if: steps.args.outputs.args != ''
+        name: Import English, German and French from the apps
         run: node scripts/import-app.mjs ${{ steps.args.outputs.args }}
 
       - name: Translate new and changed keys
@@ -156,17 +163,21 @@ jobs:
           LANGUAGE: ${{ inputs.language }}
           FORCE: ${{ inputs.force }}
           EVENT: ${{ github.event_name }}
+          INPUT_APP: ${{ inputs.app }}
         run: |
           args=(--summary translation-summary.md)
           if [ -n "$LANGUAGE" ]; then args+=(--language "$LANGUAGE")
-          # Automatic runs keep started languages up to date; a manual run with a language list starts new ones
-          elif [ "$EVENT" != workflow_dispatch ]; then args+=(--only-started); fi
+          # Automatic and translate-only runs keep started languages up to date; a language list starts new ones
+          elif [ "$EVENT" != workflow_dispatch ] || [ "$INPUT_APP" = none ]; then args+=(--only-started); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           node scripts/translate-missing.mjs "${args[@]}"
 
       - name: Check
         continue-on-error: true
         run: npm run check -- --summary check-summary.md
+
+      - name: Show results on the run page
+        run: cat translation-summary.md check-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       # Pushed with GITHUB_TOKEN, which does not start this workflow again
       - name: Save translations in this repo
@@ -186,10 +197,12 @@ jobs:
           git pull --rebase origin "$BRANCH"
           git push origin "HEAD:$BRANCH"
 
-      - name: Copy enabled languages into the apps
+      - if: steps.args.outputs.args != ''
+        name: Copy enabled languages into the apps
         run: node scripts/sync-apps.mjs ${{ steps.args.outputs.args }}
 
-      - name: Build pull request body
+      - if: steps.args.outputs.args != ''
+        name: Build pull request body
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
