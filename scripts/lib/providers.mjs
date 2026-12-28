@@ -3,12 +3,18 @@ const CONTEXT =
 const DEEPL_CODES = { en: 'EN-US', pt: 'PT-PT', 'pt-BR': 'PT-BR', zh: 'ZH-HANS', 'zh-Hant': 'ZH-HANT' };
 const GOOGLE_CODES = { zh: 'zh-CN', 'zh-Hant': 'zh-TW', nb: 'no', pt: 'pt-PT', 'pt-BR': 'pt' };
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+const QUOTA_STATUS = 456;
+
+export class QuotaExceededError extends Error {}
 const MAX_ATTEMPTS = 6;
 
 /** Sends a request and retries rate limited or failed responses with a growing delay */
 export async function fetchWithRetry(url, init, attempt = 1) {
   const response = await fetch(url, init);
   if (response.ok) return response;
+  if (response.status === QUOTA_STATUS) {
+    throw new QuotaExceededError(`The ${new URL(url).host} character allowance is used up: ${await response.text()}`);
+  }
   if (!RETRY_STATUSES.has(response.status) || attempt >= MAX_ATTEMPTS) {
     throw new Error(`Request to ${new URL(url).host} failed with ${response.status}: ${await response.text()}`);
   }

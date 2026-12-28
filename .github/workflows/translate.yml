@@ -66,10 +66,12 @@ jobs:
         run: npm run check -- --summary check-summary.md
 
       - name: Show results on the run page
-        run: cat translation-summary.md check-summary.md >> "$GITHUB_STEP_SUMMARY"
+        if: ${{ !cancelled() }}
+        run: cat translation-summary.md check-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
-      # Pushed with GITHUB_TOKEN, which does not start this workflow again
+      # Runs after a failed translation too, so finished languages are kept. Pushed with GITHUB_TOKEN, which does not start this workflow again
       - name: Commit translations
+        if: ${{ !cancelled() }}
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
@@ -83,6 +85,7 @@ jobs:
 
       # The apps read manifest.json from the newest tag through jsDelivr and then load files of that exact version
       - name: Publish a new version
+        if: ${{ !cancelled() }}
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
@@ -102,6 +105,7 @@ jobs:
           echo "Published $next" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Refresh the jsDelivr cache
+        if: ${{ !cancelled() }}
         run: |
           for url in \
             'https://purge.jsdelivr.net/gh/zesavi/translations@latest/manifest.json' \
