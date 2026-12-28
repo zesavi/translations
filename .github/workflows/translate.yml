@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -114,3 +115,32 @@ jobs:
             'https://purge.jsdelivr.net/gh/zesavi/translations/manifest.json'; do
             curl -fsS "$url" > /dev/null || echo "::warning::Purge failed for $url, apps pick up the new version within 12 hours"
           done
+
+      # Keeps one open issue listing the texts without a translation, comments when the list changes so watchers get an email, and closes it when nothing is left
+      - name: Update the translation report issue
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ASSIGNEES: ${{ vars.TRANSLATION_REPORT_ASSIGNEES }}
+        run: |
+          node scripts/report.mjs --output report.md --run-summary translation-summary.md --run-url "$RUN_URL"
+          label=translation-report
+          gh label create "$label" --color D93F0B --description 'Texts that still need a translation' --force > /dev/null
+          number=$(gh issue list --label "$label" --state open --limit 1 --json number -q '.[0].number')
+          if [ ! -s report.md ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "Every text has a translation now ($RUN_URL)"; fi
+            exit 0
+          fi
+          new_hash=$(grep -o 'report-hash: [a-f0-9]*' report.md)
+          if [ -z "$number" ]; then
+            args=(--title 'Translation report' --label "$label" --body-file report.md)
+            if [ -n "$ASSIGNEES" ]; then args+=(--assignee "$ASSIGNEES"); fi
+            gh issue create "${args[@]}"
+            exit 0
+          fi
+          old_hash=$(gh issue view "$number" --json body -q .body | grep -o 'report-hash: [a-f0-9]*' || true)
+          gh issue edit "$number" --body-file report.md > /dev/null
+          if [ "$old_hash" != "$new_hash" ]; then
+            gh issue comment "$number" --body "The list of texts without a translation changed in $RUN_URL"
+          fi

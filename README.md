@@ -68,4 +68,8 @@ Edit the Translation column, or put `x` in Approved (x). Importing writes the ed
 
 The repository variable `CLYPPAI_API_URL` sets the backend, `https://clypp.app/api` when empty. Providers are tried in the order DeepL, Google, ClyppAI lite; each language uses the first that supports it and the next one as its fallback. The run summary shows how many texts the fallback translated.
 
+## Translation report
+
+After every run the workflow keeps one open issue labelled `translation-report` with each text that has no translation yet, per language, with its English text, and the reviewed texts whose English changed. It comments on the issue when that list changes, so everyone watching the repository's issues gets an email, and closes it when nothing is left. Set the repository variable `TRANSLATION_REPORT_ASSIGNEES` (GitHub user names, comma separated) to assign new reports. `node scripts/report.mjs --output report.md` writes the same report locally.
+
 The workflow commits and tags with `GITHUB_TOKEN`. Branch protection must let GitHub Actions push to the branch and create tags.
