@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { QuotaExceededError } from '../scripts/lib/http.mjs';
 import { buildRequiredKeys } from '../scripts/lib/keys.mjs';
 import { buildProtectPattern } from '../scripts/lib/protect.mjs';
 import { planLanguage, translateJobs } from '../scripts/lib/translator.mjs';
@@ -76,4 +77,32 @@ test('sends texts in batches of the provider size', async () => {
   const { results } = await translateJobs(jobs, 'de', { source: messages, provider, target: 'DE', pattern: buildProtectPattern() });
   assert.equal(provider.calls.length, 2);
   assert.equal(results.get('third'), 'THREE');
+});
+
+test('sends keys the main provider gets wrong to the fallback provider', async () => {
+  const provider = createFakeProvider(() => '');
+  const fallbackProvider = createFakeProvider((text) => text.replace('Save', 'Zapisz'));
+  const jobs = [{ key: 'save', sourceKey: 'save' }];
+  const options = { source, provider, target: 'PL', pattern: buildProtectPattern() };
+  const result = await translateJobs(jobs, 'pl', { ...options, fallback: { provider: fallbackProvider, target: 'pl' } });
+  assert.equal(result.results.get('save'), 'Zapisz');
+  assert.equal(result.fallbackCount, 1);
+  assert.deepEqual(result.failedKeys, []);
+});
+
+test('moves the remaining keys to the fallback provider once the allowance is used up', async () => {
+  const provider = { batchSize: 1, calls: 0, async translate() { this.calls += 1; throw new QuotaExceededError('used up'); } };
+  const fallbackProvider = createFakeProvider((text) => text.replace('Save', 'SAVE'));
+  const jobs = [{ key: 'save', sourceKey: 'save' }, { key: 'files_other', sourceKey: 'files_other' }];
+  const options = { source, provider, target: 'PL', pattern: buildProtectPattern() };
+  const result = await translateJobs(jobs, 'pl', { ...options, fallback: { provider: fallbackProvider, target: 'pl' } });
+  assert.equal(provider.calls, 1);
+  assert.equal(result.results.get('save'), 'SAVE');
+  assert.equal(result.fallbackCount, 2);
+});
+
+test('stops with the quota error when there is no fallback provider', async () => {
+  const provider = { batchSize: 1, async translate() { throw new QuotaExceededError('used up'); } };
+  const options = { source, provider, target: 'PL', pattern: buildProtectPattern() };
+  await assert.rejects(translateJobs([{ key: 'save', sourceKey: 'save' }], 'pl', options), QuotaExceededError);
 });

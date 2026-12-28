@@ -1,4 +1,4 @@
-// Usage: DEEPL_API_KEY=... node scripts/translate-missing.mjs [--language pl,cs | --only-started] [--namespace react] [--force] [--summary file.md]
+// Usage: DEEPL_API_KEY=... CLYPPAI_API_TOKEN=... node scripts/translate-missing.mjs [--language pl,cs | --only-started] [--namespace react] [--force] [--summary file.md]
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -44,7 +44,7 @@ async function readSelection() {
 async function prepareProviders(languages) {
   if (!languages.length) return new Map();
   const providers = createProvidersFromEnv();
-  if (!providers.length) throw new Error('Set DEEPL_API_KEY or GOOGLE_TRANSLATE_API_KEY');
+  if (!providers.length) throw new Error('Set DEEPL_API_KEY, GOOGLE_TRANSLATE_API_KEY or CLYPPAI_API_TOKEN');
   const { assignments, unsupported } = await assignProviders(providers, languages);
   if (unsupported.length) throw new Error(`No provider supports: ${unsupported.join(', ')}`);
   return assignments;
@@ -70,15 +70,24 @@ async function planNamespace(namespace, selection, state) {
 async function runPlan(plan, assignments, pattern, state) {
   const { namespace, language, required, source, jobs, kept } = plan;
   const assignment = assignments.get(language);
-  const { results, failedKeys } = jobs.length
+  const { results, failedKeys, fallbackCount } = jobs.length
     ? await translateJobs(jobs, language, { source, pattern, ...assignment })
-    : { results: new Map(), failedKeys: [] };
+    : { results: new Map(), failedKeys: [], fallbackCount: 0 };
   for (const key of failedKeys) delete kept[key];
   await writeLocale(namespace, language, orderMessages(required, { ...kept, ...Object.fromEntries(results) }));
   const reviewed = state[namespace].reviewed[language];
   if (reviewed) state[namespace].reviewed[language] = reviewed.filter((key) => required.has(key));
-  console.log(`${namespace}/${language}: ${results.size} translated, ${failedKeys.length} failed`);
-  return { ...plan, translated: results.size, failedKeys, provider: assignment?.provider.name ?? '' };
+  const fallbackNote = fallbackCount ? `, ${fallbackCount} by ${assignment.fallback.provider.name}` : '';
+  console.log(`${namespace}/${language}: ${results.size} translated${fallbackNote}, ${failedKeys.length} failed`);
+  return { ...plan, translated: results.size, failedKeys, provider: describeProviders(assignment, results.size, fallbackCount) };
+}
+
+/** Returns the providers that translated a language, with the number of texts the fallback translated */
+function describeProviders(assignment, translated, fallbackCount) {
+  if (!assignment) return '';
+  const names = translated > fallbackCount ? [assignment.provider.name] : [];
+  if (fallbackCount) names.push(`${assignment.fallback.provider.name} (${fallbackCount})`);
+  return names.join(', ');
 }
 
 /** Returns the run summary in Markdown, with the reason when the run stopped early */

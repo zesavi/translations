@@ -53,6 +53,8 @@ jobs:
         env:
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
+          CLYPPAI_API_TOKEN: ${{ secrets.CLYPPAI_API_TOKEN }}
+          CLYPPAI_API_URL: ${{ vars.CLYPPAI_API_URL }}
           LANGUAGE: ${{ inputs.language }}
           FORCE: ${{ inputs.force }}
         run: |

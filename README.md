@@ -54,7 +54,7 @@ Edit the Translation column, or put `x` in Approved (x). Importing writes the ed
 | Command | What it does |
 |---|---|
 | `npm run check` | English, German and French have every key (other languages only report how many are left, the apps show English for those), no empty values, no unknown placeholders. Warns on "clip" and on missing placeholders |
-| `npm run translate` | Translates missing and changed keys. Needs `DEEPL_API_KEY`, and optionally `GOOGLE_TRANSLATE_API_KEY` for languages DeepL lacks. Options: `--language pl,cs`, `--only-started` (languages that have a file), `--namespace react`, `--force` |
+| `npm run translate` | Translates missing and changed keys. Needs `DEEPL_API_KEY`, and optionally `GOOGLE_TRANSLATE_API_KEY` and `CLYPPAI_API_TOKEN` as fallbacks. Options: `--language pl,cs`, `--only-started` (languages that have a file), `--namespace react`, `--force` |
 | `npm run manifest -- --version v1.0.3` | Writes `manifest.json` |
 | `npm test` | Unit tests |
 
@@ -64,5 +64,8 @@ Edit the Translation column, or put `x` in Approved (x). Importing writes the ed
 |---|---|
 | `DEEPL_API_KEY` | Translating |
 | `GOOGLE_TRANSLATE_API_KEY` | Optional, for languages DeepL does not support |
+| `CLYPPAI_API_TOKEN` | Optional. Token of the Clypp account whose ClyppAI lite translates what DeepL gets wrong, what is left once the DeepL allowance is used up, and languages DeepL does not support |
+
+The repository variable `CLYPPAI_API_URL` sets the backend, `https://clypp.app/api` when empty. Providers are tried in the order DeepL, Google, ClyppAI lite; each language uses the first that supports it and the next one as its fallback. The run summary shows how many texts the fallback translated.
 
 The workflow commits and tags with `GITHUB_TOKEN`. Branch protection must let GitHub Actions push to the branch and create tags.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDeeplProvider } from '../scripts/lib/providers.mjs';
+import { parseClyppAiTranslations, createClyppAiProvider } from '../scripts/lib/clyppai.mjs';
+import { assignProviders, createDeeplProvider } from '../scripts/lib/providers.mjs';
 
 /** Replaces fetch with a recorder that answers every request with the given JSON */
 function recordRequests(answer) {
@@ -35,4 +36,40 @@ test('sends DeepL translations as JSON', async () => {
   } finally {
     restore();
   }
+});
+
+test('sends ClyppAI lite translations as a PATCH with the token and reads the JSON answer', async () => {
+  const answer = '```json\n{"translations": ["Zapisz", "Anuluj"]}\n```';
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    requests.push({ url, init });
+    return new Response(answer, { status: 200 });
+  };
+  try {
+    const texts = await createClyppAiProvider('secret', 'https://example.test/api/').translate(['Save', 'Cancel'], 'pl');
+    assert.deepEqual(texts, ['Zapisz', 'Anuluj']);
+    assert.equal(requests[0].url, 'https://example.test/api/user/clyppai/?lite');
+    assert.equal(requests[0].init.method, 'PATCH');
+    assert.equal(requests[0].init.headers.Authorization, 'Token secret');
+    assert.match(JSON.parse(requests[0].init.body).system, /into Polish/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('returns empty ClyppAI texts when the answer has a different number of items', () => {
+  assert.deepEqual(parseClyppAiTranslations('{"translations": ["Zapisz"]}', 2), ['', '']);
+  assert.deepEqual(parseClyppAiTranslations(JSON.stringify('["a","b"]'), 2), ['a', 'b']);
+});
+
+test('assigns the next supporting provider as fallback', async () => {
+  const deepl = { listTargets: async () => new Set(['PL']), resolveTarget: (language, targets) => (targets.has(language.toUpperCase()) ? language.toUpperCase() : null) };
+  const clyppai = createClyppAiProvider('secret');
+  const { assignments, unsupported } = await assignProviders([deepl, clyppai], ['pl', 'bs']);
+  assert.deepEqual(unsupported, []);
+  assert.equal(assignments.get('pl').target, 'PL');
+  assert.equal(assignments.get('pl').fallback.provider, clyppai);
+  assert.equal(assignments.get('bs').provider, clyppai);
+  assert.equal(assignments.get('bs').fallback, null);
 });

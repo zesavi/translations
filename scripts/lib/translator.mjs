@@ -1,4 +1,5 @@
 import { findSampleCount } from './keys.mjs';
+import { QuotaExceededError } from './http.mjs';
 import { listPlaceholders, protectText, restoreSampleCount, restoreText } from './protect.mjs';
 
 /** Returns the keys of one language to translate, the reviewed keys whose source changed, and the messages to keep */
@@ -40,31 +41,53 @@ function finishJob(job, translatedHtml) {
 }
 
 /** Translates prepared jobs in batches and returns the translations and the jobs that failed */
-async function translateBatches(prepared, { provider, target, pattern }) {
+async function translateBatches(prepared, { provider, target, pattern, canFallBack = false }) {
   const results = new Map();
   const failed = [];
   for (let start = 0; start < prepared.length; start += provider.batchSize) {
     const batch = prepared.slice(start, start + provider.batchSize);
-    const translated = await provider.translate(batch.map((job) => protectText(job.text, pattern)), target);
-    batch.forEach((job, index) => {
-      const text = finishJob(job, translated[index]);
-      if (text === null) failed.push(job);
-      else results.set(job.key, text);
-    });
+    if (provider.exhausted) {
+      failed.push(...batch);
+      continue;
+    }
+    try {
+      const translated = await provider.translate(batch.map((job) => protectText(job.text, pattern)), target);
+      batch.forEach((job, index) => {
+        const text = finishJob(job, translated[index] ?? '');
+        if (text === null) failed.push(job);
+        else results.set(job.key, text);
+      });
+    } catch (error) {
+      if (!(error instanceof QuotaExceededError) || !canFallBack) throw error;
+      // Every later batch and language skips the provider once its allowance is used up
+      provider.exhausted = true;
+      failed.push(...batch);
+    }
   }
   return { results, failed };
 }
 
-/** Translates the jobs of one language and returns the translations by key and the keys that failed */
-export async function translateJobs(jobs, language, { source, ...options }) {
-  const prepared = jobs.map((job) => prepareJob(job, language, source[job.sourceKey], true));
+/** Translates jobs with one provider, retrying plural forms with the placeholder, and returns the translations and failed jobs */
+async function translateWithProvider(jobs, language, options) {
+  const prepared = jobs.map(({ sampleCount, ...job }) => prepareJob(job, language, job.sourceText, true));
   const first = await translateBatches(prepared, options);
-  const retry = first.failed.filter((job) => job.sampleCount !== undefined);
+  const retry = first.failed.filter((job) => job.sampleCount !== undefined && !options.provider.exhausted);
   const retryJobs = retry.map(({ sampleCount, ...job }) => prepareJob(job, language, job.sourceText, false));
   const second = await translateBatches(retryJobs, options);
-  const results = new Map([...first.results, ...second.results]);
-  const failedKeys = [...first.failed.filter((job) => job.sampleCount === undefined), ...second.failed].map(
-    (job) => job.key
-  );
-  return { results, failedKeys };
+  const failed = [...first.failed.filter((job) => !retry.includes(job)), ...second.failed];
+  return { results: new Map([...first.results, ...second.results]), failed };
+}
+
+/** Translates the jobs of one language, sends failed ones to the fallback provider, and returns the translations and failed keys */
+export async function translateJobs(jobs, language, { source, fallback, ...options }) {
+  const withSource = jobs.map((job) => ({ ...job, sourceText: source[job.sourceKey] }));
+  const primary = await translateWithProvider(withSource, language, { ...options, canFallBack: Boolean(fallback) });
+  const secondary = fallback && primary.failed.length
+    ? await translateWithProvider(primary.failed, language, { ...fallback, pattern: options.pattern })
+    : { results: new Map(), failed: primary.failed };
+  return {
+    results: new Map([...primary.results, ...secondary.results]),
+    failedKeys: secondary.failed.map((job) => job.key),
+    fallbackCount: secondary.results.size,
+  };
 }

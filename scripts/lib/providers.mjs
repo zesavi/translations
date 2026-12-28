@@ -2,26 +2,10 @@ const CONTEXT =
   'User interface text of Clypp, a web app for creating, editing and translating work instruction videos. Keep translations short.';
 const DEEPL_CODES = { en: 'EN-US', pt: 'PT-PT', 'pt-BR': 'PT-BR', zh: 'ZH-HANS', 'zh-Hant': 'ZH-HANT' };
 const GOOGLE_CODES = { zh: 'zh-CN', 'zh-Hant': 'zh-TW', nb: 'no', pt: 'pt-PT', 'pt-BR': 'pt' };
-const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
-const QUOTA_STATUS = 456;
+import { createClyppAiProvider } from './clyppai.mjs';
+import { fetchWithRetry } from './http.mjs';
 
-export class QuotaExceededError extends Error {}
-const MAX_ATTEMPTS = 6;
-
-/** Sends a request and retries rate limited or failed responses with a growing delay */
-export async function fetchWithRetry(url, init, attempt = 1) {
-  const response = await fetch(url, init);
-  if (response.ok) return response;
-  if (response.status === QUOTA_STATUS) {
-    throw new QuotaExceededError(`The ${new URL(url).host} character allowance is used up: ${await response.text()}`);
-  }
-  if (!RETRY_STATUSES.has(response.status) || attempt >= MAX_ATTEMPTS) {
-    throw new Error(`Request to ${new URL(url).host} failed with ${response.status}: ${await response.text()}`);
-  }
-  const retryAfterSeconds = Number(response.headers.get('retry-after')) || 2 ** attempt;
-  await new Promise((resolve) => setTimeout(resolve, retryAfterSeconds * 1000));
-  return fetchWithRetry(url, init, attempt + 1);
-}
+export { QuotaExceededError, fetchWithRetry } from './http.mjs';
 
 /** Creates the DeepL provider for an API key, using the free API for keys ending in :fx */
 export function createDeeplProvider(apiKey, apiUrl) {
@@ -80,18 +64,21 @@ export function createProvidersFromEnv(env = process.env) {
   const providers = [];
   if (env.DEEPL_API_KEY) providers.push(createDeeplProvider(env.DEEPL_API_KEY, env.DEEPL_API_URL));
   if (env.GOOGLE_TRANSLATE_API_KEY) providers.push(createGoogleProvider(env.GOOGLE_TRANSLATE_API_KEY));
+  if (env.CLYPPAI_API_TOKEN) providers.push(createClyppAiProvider(env.CLYPPAI_API_TOKEN, env.CLYPPAI_API_URL || undefined));
   return providers;
 }
 
-/** Returns the first provider and target code that supports each language, and the unsupported languages */
+/** Returns the first provider that supports each language with the next one as its fallback, and the unsupported languages */
 export async function assignProviders(providers, languages) {
   const targetLists = await Promise.all(providers.map((provider) => provider.listTargets()));
   const assignments = new Map();
   const unsupported = [];
   for (const language of languages) {
-    const index = providers.findIndex((provider, i) => provider.resolveTarget(language, targetLists[i]));
-    if (index === -1) unsupported.push(language);
-    else assignments.set(language, { provider: providers[index], target: providers[index].resolveTarget(language, targetLists[index]) });
+    const supporting = providers
+      .map((provider, index) => ({ provider, target: provider.resolveTarget(language, targetLists[index]) }))
+      .filter((candidate) => candidate.target);
+    if (!supporting.length) unsupported.push(language);
+    else assignments.set(language, { ...supporting[0], fallback: supporting[1] ?? null });
   }
   return { assignments, unsupported };
 }
