@@ -46,6 +46,16 @@ test('translates plural forms with a sample number and puts the placeholder back
   assert.deepEqual(failedKeys, []);
 });
 
+test('retries with the placeholder when the provider writes the sample number as a word', async () => {
+  const provider = createFakeProvider((text) => text.replace('5', 'pięć').replace('files', 'plików'));
+  const required = buildRequiredKeys('react', source, 'pl');
+  const jobs = [...required].map(([key, entry]) => ({ key, ...entry })).filter((job) => job.category === 'many');
+  const { results, failedKeys } = await translateJobs(jobs, 'pl', { source, provider, target: 'PL', pattern: buildProtectPattern() });
+  assert.equal(provider.calls.length, 2);
+  assert.equal(results.get('files_many'), '{{count}} plików');
+  assert.deepEqual(failedKeys, []);
+});
+
 test('reports a key as failed when the provider drops a placeholder', async () => {
   const provider = createFakeProvider(() => 'Speichern');
   const jobs = [{ key: 'greeting', sourceKey: 'greeting', category: null }];

@@ -60,7 +60,7 @@ export async function translateJobs(jobs, language, { source, ...options }) {
   const prepared = jobs.map((job) => prepareJob(job, language, source[job.sourceKey], true));
   const first = await translateBatches(prepared, options);
   const retry = first.failed.filter((job) => job.sampleCount !== undefined);
-  const retryJobs = retry.map((job) => prepareJob(job, language, job.sourceText, false));
+  const retryJobs = retry.map(({ sampleCount, ...job }) => prepareJob(job, language, job.sourceText, false));
   const second = await translateBatches(retryJobs, options);
   const results = new Map([...first.results, ...second.results]);
   const failedKeys = [...first.failed.filter((job) => job.sampleCount === undefined), ...second.failed].map(
