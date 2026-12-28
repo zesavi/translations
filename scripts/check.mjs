@@ -1,7 +1,7 @@
 // Usage: node scripts/check.mjs [--summary file.md]
 import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { NAMESPACES, ROOT, SOURCE_LANGUAGE, readLocale, readOption, readTargetLanguages } from './lib/files.mjs';
+import { NAMESPACES, ROOT, SOURCE_LANGUAGE, readLanguageConfig, readLocale, readOption, readTargetLanguages } from './lib/files.mjs';
 import { validateLanguage, validateSource } from './lib/validate.mjs';
 
 const MAX_LINES_PER_FILE = 20;
@@ -13,15 +13,16 @@ async function findUnlistedFiles(namespace, languages) {
   return files.filter((file) => file.endsWith('.json') && !listed.has(file.slice(0, -'.json'.length)));
 }
 
-/** Returns the error and warning sections of one namespace */
-async function checkNamespace(namespace, languages) {
+/** Returns the error and warning sections of one namespace, where only enabled languages fail on missing keys */
+async function checkNamespace(namespace, languages, enabledLanguages) {
   const source = await readLocale(namespace, SOURCE_LANGUAGE);
   const sections = [];
   const sourceWarnings = validateSource(source);
   if (sourceWarnings.length) sections.push({ title: `${namespace}/${SOURCE_LANGUAGE}`, errors: [], warnings: sourceWarnings });
   for (const language of languages) {
     const messages = await readLocale(namespace, language);
-    const { errors, warnings } = validateLanguage({ namespace, language, source, messages });
+    const allowMissing = !enabledLanguages.has(language);
+    const { errors, warnings } = validateLanguage({ namespace, language, source, messages, allowMissing });
     if (errors.length || warnings.length) sections.push({ title: `${namespace}/${language}`, errors, warnings });
   }
   const unlisted = await findUnlistedFiles(namespace, languages);
@@ -40,7 +41,11 @@ function formatSection({ title, errors, warnings }) {
 /** Checks every language file against the source language and exits with 1 when there are errors */
 async function main() {
   const languages = await readTargetLanguages();
-  const sections = (await Promise.all(NAMESPACES.map((namespace) => checkNamespace(namespace, languages)))).flat();
+  const { languages: configured } = await readLanguageConfig();
+  const enabledLanguages = new Set(configured.filter((language) => language.enabled).map((language) => language.code));
+  const sections = (
+    await Promise.all(NAMESPACES.map((namespace) => checkNamespace(namespace, languages, enabledLanguages)))
+  ).flat();
   const errorCount = sections.reduce((total, section) => total + section.errors.length, 0);
   const output = sections.flatMap(formatSection);
   const result = errorCount ? `Check failed with ${errorCount} errors` : 'Check passed';

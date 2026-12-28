@@ -46,7 +46,7 @@ Edit the Translation column, or put `x` in Approved (x). Importing writes the ed
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Every language has every key, no empty values, no unknown placeholders. Warns on "clip" and on missing placeholders |
+| `npm run check` | Every enabled language has every key (disabled languages only report how many are left), no empty values, no unknown placeholders. Warns on "clip" and on missing placeholders |
 | `npm run translate` | Translates missing and changed keys. Needs `DEEPL_API_KEY`, and optionally `GOOGLE_TRANSLATE_API_KEY` for languages DeepL lacks. Options: `--language pl,cs`, `--namespace react`, `--force` |
 | `npm test` | Unit tests |
 

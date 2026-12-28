@@ -16,14 +16,16 @@ function checkPlaceholders(key, value, sourceText, category) {
   };
 }
 
-/** Returns the errors and warnings of one language file of a namespace against the source messages */
-export function validateLanguage({ namespace, language, source, messages }) {
+/** Returns the errors and warnings of one language file of a namespace against the source messages, with missing keys as warnings when allowMissing is set */
+export function validateLanguage({ namespace, language, source, messages, allowMissing = false }) {
   const required = buildRequiredKeys(namespace, source, language);
   const errors = [];
   const warnings = [];
+  let missingCount = 0;
   for (const [key, { sourceKey, category }] of required) {
     const value = messages[key];
-    if (value === undefined) errors.push(`${key}: missing`);
+    if (value === undefined && allowMissing) missingCount += 1;
+    else if (value === undefined) errors.push(`${key}: missing`);
     else if (typeof value !== 'string') errors.push(`${key}: not a string`);
     else if (value.trim() === '') errors.push(`${key}: empty`);
     else {
@@ -36,6 +38,7 @@ export function validateLanguage({ namespace, language, source, messages }) {
   for (const key of Object.keys(messages)) {
     if (!required.has(key)) errors.push(`${key}: not in the source language`);
   }
+  if (missingCount) warnings.unshift(`${missingCount} of ${required.size} keys not translated yet`);
   return { errors, warnings };
 }
 

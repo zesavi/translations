@@ -26,3 +26,10 @@ test('warns when a value uses clip instead of Clypp', () => {
   const { warnings } = validateLanguage({ namespace: 'react', language: 'de', source, messages });
   assert.deepEqual(warnings, ['save: uses "clip" instead of "Clypp"']);
 });
+
+test('counts missing keys as one warning when missing keys are allowed', () => {
+  const messages = { save: 'Speichern', greet: 'Hallo {{user}}' };
+  const { errors, warnings } = validateLanguage({ namespace: 'react', language: 'de', source, messages, allowMissing: true });
+  assert.deepEqual(errors, ['greet: unknown placeholder {{user}}']);
+  assert.deepEqual(warnings, ['2 of 4 keys not translated yet', 'greet: missing placeholder {{name}}']);
+});
