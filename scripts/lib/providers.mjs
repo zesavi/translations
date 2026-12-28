@@ -20,7 +20,7 @@ export async function fetchWithRetry(url, init, attempt = 1) {
 /** Creates the DeepL provider for an API key, using the free API for keys ending in :fx */
 export function createDeeplProvider(apiKey, apiUrl) {
   const baseUrl = apiUrl ?? (apiKey.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com');
-  const headers = { Authorization: `DeepL-Auth-Key ${apiKey}`, 'Content-Type': 'application/json' };
+  const headers = { Authorization: `DeepL-Auth-Key ${apiKey}` };
   return {
     name: 'DeepL',
     batchSize: 50,
@@ -36,7 +36,7 @@ export function createDeeplProvider(apiKey, apiUrl) {
       const body = { text: texts, source_lang: 'EN', target_lang: target, tag_handling: 'html', context: CONTEXT };
       const response = await fetchWithRetry(`${baseUrl}/v2/translate`, {
         method: 'POST',
-        headers,
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...body, preserve_formatting: true }),
       });
       return (await response.json()).translations.map((translation) => translation.text);
