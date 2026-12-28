@@ -150,3 +150,12 @@ The apps no longer send `repository_dispatch`, because only organization owners 
 ## Update (2026-12-28): translated languages ship without a manual switch
 
 The `enabled` flag is gone. Every language with files for both apps is copied into the apps by the next sync pull request, so a newly translated language becomes visible without anyone switching it on. Review happens afterwards. `"hidden": true` in `languages.json` takes a language out of the apps. Missing keys only fail the check for en/de/fr; other languages show English for keys they lack.
+
+## Update (2026-12-28): the apps load translations from jsDelivr
+
+- The repo is public. The apps keep no translation files.
+- At runtime they load `manifest.json` from the newest tag through jsDelivr, then the language file of that exact version.
+- Installing or building an app downloads en/de/fr. Those copies serve the offline player, type checks, and the fallback when jsDelivr is unreachable.
+- All languages, English included, are edited only here.
+- A push or manual run translates, commits, tags the next `v1.0.N`, writes `manifest.json` and purges the jsDelivr cache.
+- The app import, sync pull requests, hourly check and bot token were removed.

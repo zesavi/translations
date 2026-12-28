@@ -1,7 +1,7 @@
 // Usage: node scripts/check.mjs [--summary file.md]
 import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { APP_LANGUAGES, NAMESPACES, ROOT, SOURCE_LANGUAGE, readLocale, readOption, readTargetLanguages } from './lib/files.mjs';
+import { BUNDLED_LANGUAGES, NAMESPACES, ROOT, SOURCE_LANGUAGE, readLocale, readOption, readTargetLanguages } from './lib/files.mjs';
 import { validateLanguage, validateSource } from './lib/validate.mjs';
 
 const MAX_LINES_PER_FILE = 20;
@@ -13,7 +13,7 @@ async function findUnlistedFiles(namespace, languages) {
   return files.filter((file) => file.endsWith('.json') && !listed.has(file.slice(0, -'.json'.length)));
 }
 
-/** Returns the error and warning sections of one namespace, where only the app owned languages fail on missing keys */
+/** Returns the error and warning sections of one namespace, where only the bundled languages fail on missing keys */
 async function checkNamespace(namespace, languages) {
   const source = await readLocale(namespace, SOURCE_LANGUAGE);
   const sections = [];
@@ -21,7 +21,7 @@ async function checkNamespace(namespace, languages) {
   if (sourceWarnings.length) sections.push({ title: `${namespace}/${SOURCE_LANGUAGE}`, errors: [], warnings: sourceWarnings });
   for (const language of languages) {
     const messages = await readLocale(namespace, language);
-    const allowMissing = !APP_LANGUAGES.includes(language);
+    const allowMissing = !BUNDLED_LANGUAGES.includes(language);
     const { errors, warnings } = validateLanguage({ namespace, language, source, messages, allowMissing });
     if (errors.length || warnings.length) sections.push({ title: `${namespace}/${language}`, errors, warnings });
   }
