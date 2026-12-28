@@ -36,7 +36,7 @@ To use a new key in app code before it is published, merge it here first. Until 
 node scripts/sync-languages.mjs ../fe_react/src/core/config/language-names.json
 ```
 
-This adds every language of the backend list to `languages.json`. A language is translated once a manual run names it: Actions, **Translate and publish**, Run workflow, language `es,it,pl`. After that, every run keeps it up to date.
+This adds every language of the backend list to `languages.json`. Add new codes to the language description in `.github/workflows/translate.yml` too, so they show in the Run workflow form. A language is translated once a manual run names it: Actions, **Translate and publish**, Run workflow, language `es,it,pl`. After that, every run keeps it up to date.
 
 A language appears in the apps as soon as it has files for both apps. Review happens afterwards, with the language already visible. To take a language out of the apps, add `"hidden": true` to it in `languages.json`.
 

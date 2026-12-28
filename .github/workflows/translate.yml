@@ -11,7 +11,13 @@ on:
   workflow_dispatch:
     inputs:
       language:
-        description: 'Only these languages, comma separated. Empty: languages that already have files'
+        description: >-
+          Languages to translate, comma separated, for example es,it,nl,pt. Empty: languages that already have files.
+          Codes: de German, fr French, ar Arabic, bg Bulgarian, bs Bosnian, ca Catalan, cs Czech, da Danish,
+          el Greek, es Spanish, fi Finnish, hi Hindi, hr Croatian, hu Hungarian, it Italian, ja Japanese,
+          ko Korean, nb Norwegian, nl Dutch, pl Polish, pt Portuguese, pt-BR Brazilian Portuguese,
+          ro Romanian, ru Russian, sk Slovak, sl Slovenian, sr Serbian, sv Swedish, th Thai, tr Turkish,
+          uk Ukrainian, vi Vietnamese, zh Chinese (Simplified), zh-Hant Chinese (Traditional)
         required: false
         type: string
       force:
