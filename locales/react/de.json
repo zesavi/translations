@@ -779,6 +779,7 @@
   "tooManyFailedBatches": "Zu viele aufeinanderfolgende Fehler, Upload wird gestoppt",
   "slideDeckUploadFailed": "Hochladen der Folien fehlgeschlagen – es wurden keine Folien verarbeitet",
   "slideDeckAudiosKept": "Die erzeugten Audios bleiben in deiner Audio-Bibliothek erhalten.",
+  "slideDeckPartialUpload": "Nur {{loaded}} von {{total}} Folien wurden verarbeitet",
   "generationCancelled": "Generierung abgebrochen",
   "viewBranding": "Branding ansehen",
   "createBranding": "Branding erstellen",
