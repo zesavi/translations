@@ -8,7 +8,7 @@ The UI text of the Angular app (`frontend`) and the React app (`fe_react`) in ev
 ```
 locales/angular/<code>.json   Angular texts (ngx-translate), keyed by the German source sentence
 locales/react/<code>.json     React texts (i18next), camelCase keys
-languages.json                UI languages, aliases for backend codes, enabled flag per language
+languages.json                UI languages, aliases for backend codes, optional hidden flag per language
 glossary.json                 Terms that are never translated (Clypp, Clypps)
 translation-state.json        English hash per key and the keys a person has reviewed
 ```
@@ -20,7 +20,7 @@ translation-state.json        English hash per key and the keys a person has rev
    1. imports English, German and French from that app
    2. translates the new and changed keys with DeepL
    3. commits the result to this repo
-   4. opens or updates the `🤖 Automated: update translations` pull request (label `translations`, branch `translations/sync`) in the app, with every enabled language
+   4. opens or updates the `🤖 Automated: update translations` pull request (label `translations`, branch `translations/sync`) in the app, with every translated language
 3. Review and merge that pull request.
 
 To skip the wait, run the workflow by hand: Actions, **Translate and sync apps**, Run workflow.
@@ -41,7 +41,9 @@ App `none` only translates the files in this repo and commits them here. It read
 node scripts/sync-languages.mjs ../fe_react/src/core/config/language-names.json
 ```
 
-This adds every language of the backend list with `"enabled": false`. Start the ones you need with a manual run (see Starting a language). Set `"enabled": true` once a language is reviewed. Only enabled languages are copied into the apps.
+This adds every language of the backend list. Start the ones you need with a manual run (see Starting a language).
+
+A language is copied into the apps as soon as it has files for both apps, so it shows up with the next sync pull request. Review happens afterwards, with the language already visible. To take a language out of the apps, add `"hidden": true` to it in `languages.json`.
 
 ## Reviewing a language
 
@@ -56,9 +58,9 @@ Edit the Translation column, or put `x` in Approved (x). Importing writes the ed
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Every enabled language has every key (disabled languages only report how many are left), no empty values, no unknown placeholders. Warns on "clip" and on missing placeholders |
+| `npm run check` | English, German and French have every key (other languages only report how many are left, the apps show English for those), no empty values, no unknown placeholders. Warns on "clip" and on missing placeholders |
 | `node scripts/import-app.mjs --react ../fe_react --angular ../frontend` | Copies English and merges German and French from local app checkouts |
-| `node scripts/sync-apps.mjs --react ../fe_react --angular ../frontend` | Copies every enabled language into local app checkouts |
+| `node scripts/sync-apps.mjs --react ../fe_react --angular ../frontend` | Copies every translated language into local app checkouts |
 | `npm run translate` | Translates missing and changed keys. Needs `DEEPL_API_KEY`, and optionally `GOOGLE_TRANSLATE_API_KEY` for languages DeepL lacks. Options: `--language pl,cs`, `--only-started` (languages that have a file), `--namespace react`, `--force` |
 | `npm test` | Unit tests |
 

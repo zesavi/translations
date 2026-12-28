@@ -1,5 +1,6 @@
 // Usage: node scripts/sync-apps.mjs --react ../fe_react --angular ../frontend
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { APP_FOLDERS, ROOT, getLocalePath, readLanguageConfig, readOption } from './lib/files.mjs';
@@ -7,7 +8,7 @@ import { APP_FOLDERS, ROOT, getLocalePath, readLanguageConfig, readOption } from
 const LANGUAGE_FILE = /^[a-z]{2,3}(-[A-Za-z]+)?\.json$/;
 const RTL_LANGUAGES = new Set(['ar', 'he', 'fa', 'ur']);
 
-/** Returns a short hash of the enabled language files of every namespace, used by the apps to refresh cached files */
+/** Returns a short hash of the shipped language files of every namespace, used by the apps to refresh cached files */
 async function hashLanguageFiles(codes) {
   const hash = createHash('sha1');
   for (const namespace of Object.keys(APP_FOLDERS)) {
@@ -16,16 +17,21 @@ async function hashLanguageFiles(codes) {
   return hash.digest('hex').slice(0, 10);
 }
 
-/** Returns the language list the apps read, with only the enabled languages */
+/** Returns true when a language has a file in every namespace */
+function hasLanguageFiles(code) {
+  return Object.keys(APP_FOLDERS).every((namespace) => existsSync(path.join(ROOT, getLocalePath(namespace, code))));
+}
+
+/** Returns the language list the apps read: every language that has files and is not hidden */
 async function buildAppLanguageConfig(config) {
   const languages = config.languages
-    .filter((language) => language.enabled)
+    .filter((language) => !language.hidden && hasLanguageFiles(language.code))
     .map(({ code, name }) => ({ code, name, rtl: RTL_LANGUAGES.has(code.split('-')[0]) }));
   const version = await hashLanguageFiles(languages.map((language) => language.code));
   return { version, fallback: 'en', languages, aliases: config.aliases ?? {} };
 }
 
-/** Copies the enabled language files of a namespace into an app folder and removes language files no longer enabled */
+/** Copies the shipped language files of a namespace into an app folder and removes language files no longer shipped */
 async function syncNamespace(namespace, appRoot, appConfig) {
   const targetFolder = path.resolve(appRoot, APP_FOLDERS[namespace]);
   await mkdir(targetFolder, { recursive: true });

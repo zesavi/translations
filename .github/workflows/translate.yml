@@ -199,7 +199,7 @@ jobs:
           git push origin "HEAD:$BRANCH"
 
       - if: steps.args.outputs.args != ''
-        name: Copy enabled languages into the apps
+        name: Copy every translated language into the apps
         run: node scripts/sync-apps.mjs ${{ steps.args.outputs.args }}
 
       - if: steps.args.outputs.args != ''

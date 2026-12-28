@@ -146,3 +146,7 @@ The flow in section 5 changed after the POC:
 ## Update (2026-12-28): hourly check instead of a trigger from the apps
 
 The apps no longer send `repository_dispatch`, because only organization owners can add secrets to them. `translate.yml` checks both apps' `development` every hour through the GitHub API and runs only when en/de/fr changed (`app-sources.json` stores the last imported file versions). All secrets live in this repo. Automatic runs translate only languages that already have a file; a manual run with a language list starts new ones.
+
+## Update (2026-12-28): translated languages ship without a manual switch
+
+The `enabled` flag is gone. Every language with files for both apps is copied into the apps by the next sync pull request, so a newly translated language becomes visible without anyone switching it on. Review happens afterwards. `"hidden": true` in `languages.json` takes a language out of the apps. Missing keys only fail the check for en/de/fr; other languages show English for keys they lack.

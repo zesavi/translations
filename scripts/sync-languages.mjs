@@ -37,7 +37,7 @@ export function formatLanguageConfig(config) {
   return `{\n  "languages": [\n${languageLines.join(',\n')}\n  ],${rest}\n`;
 }
 
-/** Adds every UI language of the backend list that languages.json lacks, disabled until reviewed */
+/** Adds every UI language of the backend list that languages.json lacks */
 async function main() {
   const config = await readLanguageConfig();
   const codes = await loadBackendCodes(process.argv[2]);
@@ -45,7 +45,7 @@ async function main() {
   const added = [...new Set(codes.map((code) => deriveUiLanguage(code, config)))].filter((code) => !known.has(code));
   for (const code of added.sort()) {
     const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
-    config.languages.push({ code, name: name.charAt(0).toLocaleUpperCase(code) + name.slice(1), enabled: false });
+    config.languages.push({ code, name: name.charAt(0).toLocaleUpperCase(code) + name.slice(1) });
   }
   await writeFile(path.join(ROOT, 'languages.json'), formatLanguageConfig(config));
   console.log(added.length ? `Added ${added.join(', ')}` : 'No new languages');
