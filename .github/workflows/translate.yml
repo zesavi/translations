@@ -1,9 +1,9 @@
 name: Translate and sync apps
 
-# Runs when an app pushes changed strings to development, when a translation is edited here, or by hand
+# Checks the apps every hour, runs when a translation is edited here, or by hand
 on:
-  repository_dispatch:
-    types: [app-strings-changed]
+  schedule:
+    - cron: '17 * * * *'
   push:
     branches: [main]
     paths:
@@ -27,19 +27,81 @@ on:
         type: boolean
         default: false
 
-# One run at a time, so two apps never write translation-state.json together
+# One run at a time, so two runs never write translation-state.json together
 concurrency:
   group: translate
   cancel-in-progress: false
 
 env:
   APPS_BASE_BRANCH: development
+  HAS_GITHUB_APP: ${{ secrets.TRANSLATIONS_APP_ID != '' }}
 
 jobs:
+  # Compares the English, German and French files of each app with the ones imported last time
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      react: ${{ steps.select.outputs.react }}
+      angular: ${{ steps.select.outputs.angular }}
+      sources: ${{ steps.select.outputs.sources }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app-sources.json
+          sparse-checkout-cone-mode: false
+
+      - if: env.HAS_GITHUB_APP == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.TRANSLATIONS_APP_ID }}
+          private-key: ${{ secrets.TRANSLATIONS_APP_PRIVATE_KEY }}
+          owner: zesavi
+          repositories: fe_react,frontend
+
+      - name: Select apps
+        id: select
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.TRANSLATIONS_BOT_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          INPUT_APP: ${{ inputs.app }}
+        run: |
+          stored=$(cat app-sources.json 2>/dev/null || echo '{}')
+          sources='{}'
+          for app in react angular; do
+            case "$app" in
+              react) location=fe_react/contents/src/i18n/locales ;;
+              angular) location=frontend/contents/src/assets/i18n ;;
+            esac
+            current=$(for language in en de fr; do
+              gh api "repos/zesavi/$location/$language.json?ref=$APPS_BASE_BRANCH" -q .sha 2>/dev/null || echo missing
+            done | paste -sd, -)
+            previous=$(jq -r --arg app "$app" '.[$app] // ""' <<< "$stored")
+            if [[ "$current" == *missing* ]]; then
+              echo "::warning title=$app skipped::en.json, de.json or fr.json is missing on $APPS_BASE_BRANCH"
+              selected=false
+            else
+              sources=$(jq -c --arg app "$app" --arg sha "$current" '. + {($app): $sha}' <<< "$sources")
+              case "$EVENT" in
+                schedule) selected=$([ "$current" != "$previous" ] && echo true || echo false) ;;
+                workflow_dispatch) selected=$([ "${INPUT_APP:-both}" = both ] || [ "$INPUT_APP" = "$app" ] && echo true || echo false) ;;
+                *) selected=true ;;
+              esac
+            fi
+            echo "$app: $selected"
+            echo "$app=$selected" >> "$GITHUB_OUTPUT"
+          done
+          echo "sources=$sources" >> "$GITHUB_OUTPUT"
+
   translate:
+    needs: detect
+    if: needs.detect.outputs.react == 'true' || needs.detect.outputs.angular == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      REACT: ${{ needs.detect.outputs.react }}
+      ANGULAR: ${{ needs.detect.outputs.angular }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,39 +112,33 @@ jobs:
 
       - run: npm ci
 
-      - name: Select apps
-        id: apps
-        env:
-          DISPATCH_APP: ${{ github.event.client_payload.app }}
-          INPUT_APP: ${{ inputs.app }}
-        run: |
-          app="${DISPATCH_APP:-${INPUT_APP:-both}}"
-          case "$app" in react|angular|both) ;; *) echo "::error::Unknown app '$app'"; exit 1 ;; esac
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-          echo "react=$([ "$app" != angular ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "angular=$([ "$app" != react ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: env.HAS_GITHUB_APP == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.TRANSLATIONS_APP_ID }}
+          private-key: ${{ secrets.TRANSLATIONS_APP_PRIVATE_KEY }}
+          owner: zesavi
+          repositories: fe_react,frontend
 
-      - if: steps.apps.outputs.react == 'true'
+      - if: env.REACT == 'true'
         uses: actions/checkout@v4
         with:
           repository: zesavi/fe_react
           ref: ${{ env.APPS_BASE_BRANCH }}
-          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.TRANSLATIONS_BOT_TOKEN }}
           path: apps/fe_react
 
-      - if: steps.apps.outputs.angular == 'true'
+      - if: env.ANGULAR == 'true'
         uses: actions/checkout@v4
         with:
           repository: zesavi/frontend
           ref: ${{ env.APPS_BASE_BRANCH }}
-          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.TRANSLATIONS_BOT_TOKEN }}
           path: apps/frontend
 
       - name: Build app arguments
         id: args
-        env:
-          REACT: ${{ steps.apps.outputs.react }}
-          ANGULAR: ${{ steps.apps.outputs.angular }}
         run: |
           args=""
           if [ "$REACT" = true ]; then args="$args --react apps/fe_react"; fi
@@ -99,9 +155,12 @@ jobs:
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
           LANGUAGE: ${{ inputs.language }}
           FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
         run: |
           args=(--summary translation-summary.md)
-          if [ -n "$LANGUAGE" ]; then args+=(--language "$LANGUAGE"); fi
+          if [ -n "$LANGUAGE" ]; then args+=(--language "$LANGUAGE")
+          # Automatic runs keep started languages up to date; a manual run with a language list starts new ones
+          elif [ "$EVENT" != workflow_dispatch ]; then args+=(--only-started); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           node scripts/translate-missing.mjs "${args[@]}"
 
@@ -112,14 +171,18 @@ jobs:
       # Pushed with GITHUB_TOKEN, which does not start this workflow again
       - name: Save translations in this repo
         env:
-          APP: ${{ steps.apps.outputs.app }}
+          SOURCES: ${{ needs.detect.outputs.sources }}
           BRANCH: ${{ github.ref_name }}
         run: |
+          stored=$(cat app-sources.json 2>/dev/null || echo '{}')
+          selected=$(jq -n --arg react "$REACT" --arg angular "$ANGULAR" '[if $react == "true" then "react" else empty end, if $angular == "true" then "angular" else empty end]')
+          jq --argjson sources "$SOURCES" --argjson selected "$selected" \
+            '. + ($sources | with_entries(select(.key as $app | $selected | index($app))))' <<< "$stored" > app-sources.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add locales translation-state.json
+          git add locales translation-state.json app-sources.json
           if git diff --cached --quiet; then echo "No translation changes"; exit 0; fi
-          git commit -m "chore: import and translate strings from $APP"
+          git commit -m "chore: import and translate strings from the apps"
           git pull --rebase origin "$BRANCH"
           git push origin "HEAD:$BRANCH"
 
@@ -128,10 +191,10 @@ jobs:
 
       - name: Build pull request body
         env:
-          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {
-            echo "Generated by [zesavi/translations]($SOURCE_URL)."
+            echo "This pull request was created automatically by the [Translate and sync apps workflow]($RUN_URL) in zesavi/translations."
             echo
             echo "English, German and French come from this repo's development branch. Other languages are machine translated in zesavi/translations: fix their wording there, not here."
             echo
@@ -140,29 +203,30 @@ jobs:
             cat check-summary.md
           } > pr-body.md
 
-      # A token other than GITHUB_TOKEN, so the app checks run on the pull request
-      - if: steps.apps.outputs.react == 'true'
+      - if: env.REACT == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.TRANSLATIONS_BOT_TOKEN }}
           path: apps/fe_react
           branch: translations/sync
           base: ${{ env.APPS_BASE_BRANCH }}
           add-paths: src/i18n/locales/**
           commit-message: 'chore: update translations'
-          title: 'Update translations'
+          title: '🤖 Automated: update translations'
           body-path: pr-body.md
+          labels: translations
           delete-branch: true
 
-      - if: steps.apps.outputs.angular == 'true'
+      - if: env.ANGULAR == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.TRANSLATIONS_BOT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.TRANSLATIONS_BOT_TOKEN }}
           path: apps/frontend
           branch: translations/sync
           base: ${{ env.APPS_BASE_BRANCH }}
           add-paths: src/assets/i18n/**
           commit-message: 'chore: update translations'
-          title: 'Update translations'
+          title: '🤖 Automated: update translations'
           body-path: pr-body.md
+          labels: translations
           delete-branch: true

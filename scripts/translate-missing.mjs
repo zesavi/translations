@@ -1,8 +1,12 @@
-// Usage: DEEPL_API_KEY=... node scripts/translate-missing.mjs [--language pl,cs] [--namespace react] [--force] [--summary file.md]
+// Usage: DEEPL_API_KEY=... node scripts/translate-missing.mjs [--language pl,cs | --only-started] [--namespace react] [--force] [--summary file.md]
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   NAMESPACES,
+  ROOT,
   SOURCE_LANGUAGE,
+  getLocalePath,
   readJson,
   readLocale,
   readOption,
@@ -16,12 +20,20 @@ import { buildProtectPattern } from './lib/protect.mjs';
 import { assignProviders, createProvidersFromEnv } from './lib/providers.mjs';
 import { planLanguage, translateJobs } from './lib/translator.mjs';
 
+/** Returns the configured languages that already have a file in at least one namespace */
+function findStartedLanguages(configured) {
+  return configured.filter((language) =>
+    NAMESPACES.some((namespace) => existsSync(path.join(ROOT, getLocalePath(namespace, language))))
+  );
+}
+
 /** Returns the languages and namespaces selected on the command line */
 async function readSelection() {
   const configured = await readTargetLanguages();
   const languageOption = readOption('language');
   const namespaceOption = readOption('namespace');
-  const languages = typeof languageOption === 'string' ? languageOption.split(',').map((code) => code.trim()) : configured;
+  const defaultLanguages = readOption('only-started') === true ? findStartedLanguages(configured) : configured;
+  const languages = typeof languageOption === 'string' ? languageOption.split(',').map((code) => code.trim()) : defaultLanguages;
   const unknown = languages.filter((language) => !configured.includes(language));
   if (unknown.length) throw new Error(`Not in languages.json: ${unknown.join(', ')}`);
   const namespaces = typeof namespaceOption === 'string' ? [namespaceOption] : NAMESPACES;

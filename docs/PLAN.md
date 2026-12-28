@@ -142,3 +142,7 @@ The flow in section 5 changed after the POC:
 - A push to `development` in an app that changes those files sends a `repository_dispatch` (`app-strings-changed`) to this repo.
 - One workflow, `translate.yml`, imports en/de/fr from that app's `development`, translates the missing languages, commits here, and opens the `translations/sync` pull request in the app. `release.yml` and the version tags were removed.
 - The review point is the sync pull request in the app. Wording fixes for other languages are made here and synced the same way.
+
+## Update (2026-12-28): hourly check instead of a trigger from the apps
+
+The apps no longer send `repository_dispatch`, because only organization owners can add secrets to them. `translate.yml` checks both apps' `development` every hour through the GitHub API and runs only when en/de/fr changed (`app-sources.json` stores the last imported file versions). All secrets live in this repo. Automatic runs translate only languages that already have a file; a manual run with a language list starts new ones.

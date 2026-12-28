@@ -16,19 +16,22 @@ translation-state.json        English hash per key and the keys a person has rev
 ## Adding or changing a text
 
 1. Add or change the key in `en.json` (and `de.json`, `fr.json`) in the app, and merge the pull request into `development`.
-2. The app's **Request translations** workflow notifies this repo.
-3. The **Translate and sync apps** workflow here:
-   1. imports English, German and French from the app's `development`
-   2. translates the new and changed keys into every other language with DeepL
+2. Every hour, the **Translate and sync apps** workflow here checks whether those files changed on `development` since the last import (`app-sources.json`). If they did, it:
+   1. imports English, German and French from that app
+   2. translates the new and changed keys with DeepL
    3. commits the result to this repo
-   4. opens or updates the `translations/sync` pull request in the app, with every enabled language
-4. Review and merge that pull request.
+   4. opens or updates the `🤖 Automated: update translations` pull request (label `translations`, branch `translations/sync`) in the app, with every enabled language
+3. Review and merge that pull request.
 
-Reviewed translations are never overwritten. When their English changes, the sync pull request lists them under "Needs a look". German and French from the apps count as reviewed.
+To skip the wait, run the workflow by hand: Actions, **Translate and sync apps**, Run workflow.
+
+Reviewed translations are never overwritten. When their English changes, the pull request lists them under "Needs a look". German and French from the apps count as reviewed.
 
 Editing a language file here (for example a wording fix in `pl.json`) and pushing it to `main` runs the same workflow for both apps.
 
-The first translation of all languages runs by hand: Actions, **Translate and sync apps**, Run workflow, app `both`.
+### Starting a language
+
+Automatic runs only keep languages up to date that already have a file. A new language starts with a manual run that names it, for example language `es,it,pl`. Leaving language empty in a manual run translates every language in `languages.json`.
 
 ## Adding languages
 
@@ -36,7 +39,7 @@ The first translation of all languages runs by hand: Actions, **Translate and sy
 node scripts/sync-languages.mjs ../fe_react/src/core/config/language-names.json
 ```
 
-This adds every language of the backend list with `"enabled": false`. Pushing the change to `main` translates them. Set `"enabled": true` once a language is reviewed. Only enabled languages are copied into the apps.
+This adds every language of the backend list with `"enabled": false`. Start the ones you need with a manual run (see Starting a language). Set `"enabled": true` once a language is reviewed. Only enabled languages are copied into the apps.
 
 ## Reviewing a language
 
@@ -54,15 +57,18 @@ Edit the Translation column, or put `x` in Approved (x). Importing writes the ed
 | `npm run check` | Every enabled language has every key (disabled languages only report how many are left), no empty values, no unknown placeholders. Warns on "clip" and on missing placeholders |
 | `node scripts/import-app.mjs --react ../fe_react --angular ../frontend` | Copies English and merges German and French from local app checkouts |
 | `node scripts/sync-apps.mjs --react ../fe_react --angular ../frontend` | Copies every enabled language into local app checkouts |
-| `npm run translate` | Translates missing and changed keys. Needs `DEEPL_API_KEY`, and optionally `GOOGLE_TRANSLATE_API_KEY` for languages DeepL lacks. Options: `--language pl,cs`, `--namespace react`, `--force` |
+| `npm run translate` | Translates missing and changed keys. Needs `DEEPL_API_KEY`, and optionally `GOOGLE_TRANSLATE_API_KEY` for languages DeepL lacks. Options: `--language pl,cs`, `--only-started` (languages that have a file), `--namespace react`, `--force` |
 | `npm test` | Unit tests |
 
 ## Repository secrets
 
-| Secret | Used by |
+All secrets live in this repo. The apps need none.
+
+| Secret | Used for |
 |---|---|
-| `DEEPL_API_KEY` | Translate |
-| `GOOGLE_TRANSLATE_API_KEY` | Translate, optional, for languages DeepL does not support |
-| `TRANSLATIONS_BOT_TOKEN` | Translate and sync apps: a fine-grained token or GitHub App token with contents and pull request write access on `fe_react` and `frontend`. The apps need the same secret, with contents write access on `translations`, to start the workflow |
+| `DEEPL_API_KEY` | Translating |
+| `GOOGLE_TRANSLATE_API_KEY` | Optional, for languages DeepL does not support |
+| `TRANSLATIONS_BOT_TOKEN` | Reading `fe_react` and `frontend` and opening pull requests there: a token with contents and pull request write access on both. Pull requests then show its owner as author |
+| `TRANSLATIONS_APP_ID`, `TRANSLATIONS_APP_PRIVATE_KEY` | Optional, replaces `TRANSLATIONS_BOT_TOKEN`: a GitHub App of the organization installed on `fe_react` and `frontend` with contents and pull request write access. Pull requests then show the app as author |
 
 The workflow commits to this repo with `GITHUB_TOKEN`. Branch protection on `main` must let GitHub Actions push.
