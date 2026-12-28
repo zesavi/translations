@@ -1,5 +1,5 @@
 {
-  "version": "v1.0.0",
+  "version": "v1.0.1",
   "fallback": "en",
   "bundled": [
     "en",
@@ -23,8 +23,28 @@
       "rtl": false
     },
     {
+      "code": "es",
+      "name": "Español",
+      "rtl": false
+    },
+    {
+      "code": "it",
+      "name": "Italiano",
+      "rtl": false
+    },
+    {
+      "code": "nl",
+      "name": "Nederlands",
+      "rtl": false
+    },
+    {
       "code": "pl",
       "name": "Polski",
+      "rtl": false
+    },
+    {
+      "code": "pt",
+      "name": "Português",
       "rtl": false
     }
   ],
