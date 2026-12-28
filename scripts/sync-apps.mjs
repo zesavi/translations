@@ -2,19 +2,15 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, getLocalePath, readLanguageConfig, readOption } from './lib/files.mjs';
+import { APP_FOLDERS, ROOT, getLocalePath, readLanguageConfig, readOption } from './lib/files.mjs';
 
-const TARGETS = {
-  react: 'src/i18n/locales',
-  angular: 'src/assets/i18n',
-};
 const LANGUAGE_FILE = /^[a-z]{2,3}(-[A-Za-z]+)?\.json$/;
 const RTL_LANGUAGES = new Set(['ar', 'he', 'fa', 'ur']);
 
 /** Returns a short hash of the enabled language files of every namespace, used by the apps to refresh cached files */
 async function hashLanguageFiles(codes) {
   const hash = createHash('sha1');
-  for (const namespace of Object.keys(TARGETS)) {
+  for (const namespace of Object.keys(APP_FOLDERS)) {
     for (const code of codes) hash.update(await readFile(path.join(ROOT, getLocalePath(namespace, code))));
   }
   return hash.digest('hex').slice(0, 10);
@@ -31,7 +27,7 @@ async function buildAppLanguageConfig(config) {
 
 /** Copies the enabled language files of a namespace into an app folder and removes language files no longer enabled */
 async function syncNamespace(namespace, appRoot, appConfig) {
-  const targetFolder = path.resolve(appRoot, TARGETS[namespace]);
+  const targetFolder = path.resolve(appRoot, APP_FOLDERS[namespace]);
   await mkdir(targetFolder, { recursive: true });
   const codes = new Set(appConfig.languages.map((language) => language.code));
   for (const code of codes) {

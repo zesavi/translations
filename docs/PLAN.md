@@ -134,3 +134,11 @@ Developers only edit `en`/`de` in the shared repo. Everything after that is auto
 - **Angular:** set the profile `email_language` to `pl-PL`, reload, and check that the network shows only `assets/i18n/pl.json`. The UI and paginator are in Polish and dates are in Polish format. Switch the header to French and check that the embedded React page follows.
 - **E2E:** `E2E_PORT=3102 npx playwright test --project=editor` still passes. Add one spec that mocks the user with `email_language: 'pl-PL'` and checks a known Polish label.
 - Update `docs/testing/PLAYER_TIMELINE_TESTING.md` session log, as CLAUDE.md requires.
+
+## Update (2026-12-28): the apps own English, German and French
+
+The flow in section 5 changed after the POC:
+- Developers keep adding strings to `en`/`de`/`fr` in the app repos. They do not edit this repo for that.
+- A push to `development` in an app that changes those files sends a `repository_dispatch` (`app-strings-changed`) to this repo.
+- One workflow, `translate.yml`, imports en/de/fr from that app's `development`, translates the missing languages, commits here, and opens the `translations/sync` pull request in the app. `release.yml` and the version tags were removed.
+- The review point is the sync pull request in the app. Wording fixes for other languages are made here and synced the same way.

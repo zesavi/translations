@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const NAMESPACES = ['react', 'angular'];
 export const SOURCE_LANGUAGE = 'en';
+export const APP_LANGUAGES = ['en', 'de', 'fr'];
+export const APP_FOLDERS = {
+  react: 'src/i18n/locales',
+  angular: 'src/assets/i18n',
+};
 
 /** Reads a JSON file relative to the repo root, or returns the fallback when the file is missing */
 export async function readJson(relativePath, fallback) {
