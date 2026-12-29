@@ -1,5 +1,5 @@
 {
-  "version": "v1.0.5",
+  "version": "v1.0.6",
   "fallback": "en",
   "bundled": [
     "en",
@@ -23,8 +23,38 @@
       "rtl": false
     },
     {
+      "code": "ar",
+      "name": "العربية",
+      "rtl": true
+    },
+    {
+      "code": "bg",
+      "name": "Български",
+      "rtl": false
+    },
+    {
+      "code": "bs",
+      "name": "Bosanski",
+      "rtl": false
+    },
+    {
+      "code": "ca",
+      "name": "Català",
+      "rtl": false
+    },
+    {
       "code": "cs",
       "name": "Čeština",
+      "rtl": false
+    },
+    {
+      "code": "da",
+      "name": "Dansk",
+      "rtl": false
+    },
+    {
+      "code": "el",
+      "name": "Ελληνικά",
       "rtl": false
     },
     {
@@ -33,13 +63,43 @@
       "rtl": false
     },
     {
+      "code": "fi",
+      "name": "Suomi",
+      "rtl": false
+    },
+    {
       "code": "hi",
       "name": "हिन्दी",
       "rtl": false
     },
     {
+      "code": "hr",
+      "name": "Hrvatski",
+      "rtl": false
+    },
+    {
+      "code": "hu",
+      "name": "Magyar",
+      "rtl": false
+    },
+    {
       "code": "it",
       "name": "Italiano",
+      "rtl": false
+    },
+    {
+      "code": "ja",
+      "name": "日本語",
+      "rtl": false
+    },
+    {
+      "code": "ko",
+      "name": "한국어",
+      "rtl": false
+    },
+    {
+      "code": "nb",
+      "name": "Norsk bokmål",
       "rtl": false
     },
     {
@@ -55,6 +115,71 @@
     {
       "code": "pt",
       "name": "Português",
+      "rtl": false
+    },
+    {
+      "code": "pt-BR",
+      "name": "Português (Brasil)",
+      "rtl": false
+    },
+    {
+      "code": "ro",
+      "name": "Română",
+      "rtl": false
+    },
+    {
+      "code": "ru",
+      "name": "Русский",
+      "rtl": false
+    },
+    {
+      "code": "sk",
+      "name": "Slovenčina",
+      "rtl": false
+    },
+    {
+      "code": "sl",
+      "name": "Slovenščina",
+      "rtl": false
+    },
+    {
+      "code": "sr",
+      "name": "Српски",
+      "rtl": false
+    },
+    {
+      "code": "sv",
+      "name": "Svenska",
+      "rtl": false
+    },
+    {
+      "code": "th",
+      "name": "ไทย",
+      "rtl": false
+    },
+    {
+      "code": "tr",
+      "name": "Türkçe",
+      "rtl": false
+    },
+    {
+      "code": "uk",
+      "name": "Українська",
+      "rtl": false
+    },
+    {
+      "code": "vi",
+      "name": "Tiếng Việt",
+      "rtl": false
+    },
+    {
+      "code": "zh",
+      "name": "中文",
+      "rtl": false
+    },
+    {
+      "code": "zh-Hant",
+      "name": "繁體中文",
       "rtl": false
     }
   ],
