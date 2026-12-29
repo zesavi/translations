@@ -1890,6 +1890,7 @@
   "updateAllTranslations": "Aktualizujte všechny překlady",
   "translateBranchTitlesFailed": "Některé názvy poboček nebylo možné přeložit",
   "branchTargetClypp": "Clypp",
+  "aClypp": "Clypp",
   "aPage": "Stránka",
   "chooseStartStep": "Vyberte krok, od kterého má tato větev začínat",
   "stepNumberTitle": "Krok {{number}}: {{title}}",

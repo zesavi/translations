@@ -1349,6 +1349,7 @@
   "failedToProcessVideo": "Kan video niet verwerken",
   "generationFailed": "AI-generatie mislukt",
   "audioCouldNotGenerate": "{{count}} audiobestanden konden niet worden gegenereerd",
+  "fileValidationError": "{{name}} : {{error}}",
   "svgNotSupportedAsMedia": "SVG-bestanden kunnen niet als media worden geüpload. Voeg ze in plaats daarvan toe als overlay",
   "processingFilesProgress": "{{current}} van {{total}} bestanden worden verwerkt",
   "uploadingFilesProgress": "{{current}} van {{total}} bestanden worden geüpload",

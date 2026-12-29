@@ -1846,6 +1846,7 @@
   "updateAllTranslations": "Aggiorna tutte le traduzioni",
   "translateBranchTitlesFailed": "Alcuni titoli delle sezioni non hanno potuto essere tradotti",
   "branchTargetClypp": "Clypp",
+  "aClypp": "Un Clypp",
   "aPage": "Una pagina",
   "chooseStartStep": "Scegli il passaggio da cui desideri che questo ramo abbia inizio",
   "stepNumberTitle": "Passo {{number}}: {{title}}",
