@@ -35,7 +35,11 @@ export function createGoogleProvider(apiKey) {
 export function createProvidersFromEnv(env = process.env) {
   const providers = [];
   if (env.GEMINI_API_KEY) {
-    const options = { model: env.GEMINI_MODEL || undefined, minIntervalMs: Number(env.GEMINI_MIN_INTERVAL_MS) || 0 };
+    const options = {
+      model: env.GEMINI_MODEL || undefined,
+      minIntervalMs: Number(env.GEMINI_MIN_INTERVAL_MS) || 0,
+      thinkingLevel: env.GEMINI_THINKING_LEVEL || undefined,
+    };
     providers.push(createGeminiProvider(env.GEMINI_API_KEY, options));
   }
   if (env.GOOGLE_TRANSLATE_API_KEY) providers.push(createGoogleProvider(env.GOOGLE_TRANSLATE_API_KEY));

@@ -42,6 +42,29 @@ test('returns empty Gemini texts when the answer has no candidates', async () =>
   }
 });
 
+test('asks Gemini 3 and later models to think little and skips thought parts', async () => {
+  const { requests, restore } = recordRequests({
+    candidates: [{ content: { parts: [{ text: 'plan', thought: true }, { text: '{"translations": ["Zapisz"]}' }] } }],
+  });
+  try {
+    const texts = await createGeminiProvider('key', { model: 'gemini-3.5-flash' }).translate(['Save'], 'pl');
+    assert.deepEqual(texts, ['Zapisz']);
+    assert.deepEqual(JSON.parse(requests[0].init.body).generationConfig.thinkingConfig, { thinkingLevel: 'low' });
+  } finally {
+    restore();
+  }
+});
+
+test('sends no thinking setting to Gemini 2 models', async () => {
+  const { requests, restore } = recordRequests({ candidates: [{ content: { parts: [{ text: '{"translations": ["Zapisz"]}' }] } }] });
+  try {
+    await createGeminiProvider('key', { model: 'gemini-2.5-flash' }).translate(['Save'], 'pl');
+    assert.equal(JSON.parse(requests[0].init.body).generationConfig.thinkingConfig, undefined);
+  } finally {
+    restore();
+  }
+});
+
 test('names regional languages for the model', () => {
   assert.equal(describeLanguage('pt'), 'European Portuguese');
   assert.equal(describeLanguage('nl'), 'Dutch');
