@@ -1,8 +1,7 @@
 // Usage: node scripts/report.mjs --output report.md [--run-summary translation-summary.md] [--run-url https://...]
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { NAMESPACES, ROOT, SOURCE_LANGUAGE, getLocalePath, readLocale, readOption, readTargetLanguages } from './lib/files.mjs';
+import { NAMESPACES, SOURCE_LANGUAGE, localeExists, readLocale, readOption, readTargetLanguages, runScript } from './lib/files.mjs';
 import { buildRequiredKeys, hashText } from './lib/keys.mjs';
 
 const MAX_KEYS_PER_LANGUAGE = 40;
@@ -19,7 +18,7 @@ async function findMissingKeys(namespace, languages) {
   const source = await readLocale(namespace, SOURCE_LANGUAGE);
   const groups = [];
   for (const language of languages) {
-    if (!existsSync(path.join(ROOT, getLocalePath(namespace, language)))) continue;
+    if (!localeExists(namespace, language)) continue;
     const messages = await readLocale(namespace, language);
     const missing = [...buildRequiredKeys(namespace, source, language)]
       .filter(([key]) => typeof messages[key] !== 'string' || messages[key] === '')
@@ -78,7 +77,4 @@ async function main() {
   console.log(`${total} missing texts in ${groups.length} files`);
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exit(1);
-});
+runScript(main);

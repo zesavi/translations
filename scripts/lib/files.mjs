@@ -27,6 +27,11 @@ export function getLocalePath(namespace, language) {
   return `locales/${namespace}/${language}.json`;
 }
 
+/** Returns whether a language has a file in a namespace */
+export function localeExists(namespace, language) {
+  return existsSync(path.resolve(ROOT, getLocalePath(namespace, language)));
+}
+
 /** Returns the messages of one language in a namespace, or an empty object when the file is missing */
 export function readLocale(namespace, language) {
   return readJson(getLocalePath(namespace, language), {});
@@ -70,4 +75,12 @@ export function readOption(name, args = process.argv.slice(2)) {
   if (index === -1) return undefined;
   const value = args[index + 1];
   return value === undefined || value.startsWith('--') ? true : value;
+}
+
+/** Runs the main function of a script and exits with 1 and the error message when it fails */
+export function runScript(main) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
 }

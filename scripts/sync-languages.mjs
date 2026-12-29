@@ -2,7 +2,7 @@
 //    or: CLYPP_API_URL=https://clypp.app/api CLYPP_TOKEN=<token> node scripts/sync-languages.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, readLanguageConfig } from './lib/files.mjs';
+import { ROOT, readLanguageConfig, runScript } from './lib/files.mjs';
 
 /** Returns the backend language codes from a file or from the languages endpoint */
 async function loadBackendCodes(filePath) {
@@ -17,7 +17,7 @@ async function loadBackendCodes(filePath) {
 }
 
 /** Returns the UI language a backend code maps to: alias, then regional code, then base language */
-export function deriveUiLanguage(code, config) {
+function deriveUiLanguage(code, config) {
   const base = code.split('-')[0];
   if (config.aliases?.[code]) return config.aliases[code];
   if (config.aliases?.[base]) return config.aliases[base];
@@ -26,7 +26,7 @@ export function deriveUiLanguage(code, config) {
 }
 
 /** Returns languages.json as text with one line per language */
-export function formatLanguageConfig(config) {
+function formatLanguageConfig(config) {
   const languageLines = config.languages.map((language) => {
     const fields = Object.entries(language).map(([field, value]) => `${JSON.stringify(field)}: ${JSON.stringify(value)}`);
     return `    { ${fields.join(', ')} }`;
@@ -51,9 +51,4 @@ async function main() {
   console.log(added.length ? `Added ${added.join(', ')}` : 'No new languages');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exit(1);
-  });
-}
+runScript(main);

@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createClyppAiProvider } from '../scripts/lib/clyppai.mjs';
-import { createGeminiProvider } from '../scripts/lib/gemini.mjs';
-import { describeLanguage, parseTranslations } from '../scripts/lib/llmPrompt.mjs';
-import { assignProviders } from '../scripts/lib/providers.mjs';
+import { createGeminiFromEnv, createGeminiProvider, createRequestSpacer } from '../scripts/lib/gemini.mjs';
+import { buildSystemPrompt, describeLanguage, parseTranslations } from '../scripts/lib/prompt.mjs';
 
 /** Replaces fetch with a recorder that answers every request with the given JSON */
 function recordRequests(answer) {
@@ -70,39 +68,41 @@ test('names regional languages for the model', () => {
   assert.equal(describeLanguage('nl'), 'Dutch');
 });
 
-test('sends ClyppAI lite translations as a PATCH with the token and reads the JSON answer', async () => {
-  const answer = '```json\n{"translations": ["Zapisz", "Anuluj"]}\n```';
-  const requests = [];
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init) => {
-    requests.push({ url, init });
-    return new Response(answer, { status: 200 });
-  };
-  try {
-    const texts = await createClyppAiProvider('secret', 'https://example.test/api/').translate(['Save', 'Cancel'], 'pl');
-    assert.deepEqual(texts, ['Zapisz', 'Anuluj']);
-    assert.equal(requests[0].url, 'https://example.test/api/user/clyppai/?lite');
-    assert.equal(requests[0].init.method, 'PATCH');
-    assert.equal(requests[0].init.headers.Authorization, 'Token secret');
-    assert.match(JSON.parse(requests[0].init.body).system, /into Polish/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test('returns empty ClyppAI texts when the answer has a different number of items', () => {
+test('returns empty texts when the answer has a different number of items or is not JSON', () => {
   assert.deepEqual(parseTranslations('{"translations": ["Zapisz"]}', 2), ['', '']);
   assert.deepEqual(parseTranslations(JSON.stringify('["a","b"]'), 2), ['a', 'b']);
+  assert.deepEqual(parseTranslations('```json\n{"translations": ["a"]}\n```', 1), ['a']);
   assert.deepEqual(parseTranslations('not json', 1), ['']);
 });
 
-test('assigns the next supporting provider as fallback', async () => {
-  const mainProvider = { listTargets: async () => new Set(['PL']), resolveTarget: (language, targets) => (targets.has(language.toUpperCase()) ? language.toUpperCase() : null) };
-  const clyppai = createClyppAiProvider('secret');
-  const { assignments, unsupported } = await assignProviders([mainProvider, clyppai], ['pl', 'bs']);
-  assert.deepEqual(unsupported, []);
-  assert.equal(assignments.get('pl').target, 'PL');
-  assert.equal(assignments.get('pl').fallback.provider, clyppai);
-  assert.equal(assignments.get('bs').provider, clyppai);
-  assert.equal(assignments.get('bs').fallback, null);
+test('names the glossary terms in the prompt', () => {
+  assert.match(buildSystemPrompt('pl', ['Clypp', 'Clypps']), /Never translate these terms: Clypp, Clypps\./);
+  assert.doesNotMatch(buildSystemPrompt('pl'), /Never translate/);
+});
+
+test('sends the glossary terms of the environment translator to Gemini', async () => {
+  const { requests, restore } = recordRequests({ candidates: [{ content: { parts: [{ text: '{"translations": ["Zapisz"]}' }] } }] });
+  try {
+    const provider = createGeminiFromEnv(['Clypp'], { GEMINI_API_KEY: 'key', GEMINI_MODEL: 'gemini-3.5-flash' });
+    await provider.translate(['Save'], 'pl');
+    assert.equal(provider.name, 'Gemini (gemini-3.5-flash)');
+    assert.match(JSON.parse(requests[0].init.body).systemInstruction.parts[0].text, /Never translate these terms: Clypp\./);
+  } finally {
+    restore();
+  }
+});
+
+test('fails without a Gemini API key', () => {
+  assert.throws(() => createGeminiFromEnv([], {}), /GEMINI_API_KEY/);
+});
+
+test('keeps parallel requests at least the interval apart', async () => {
+  const waitForTurn = createRequestSpacer(30);
+  const started = [];
+  await Promise.all([1, 2, 3].map(async () => {
+    await waitForTurn();
+    started.push(Date.now());
+  }));
+  assert.ok(started[1] - started[0] >= 25);
+  assert.ok(started[2] - started[1] >= 25);
 });

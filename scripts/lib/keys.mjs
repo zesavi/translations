@@ -3,32 +3,43 @@ import { createHash } from 'node:crypto';
 const CATEGORY_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 const SAMPLE_COUNTS = [...Array.from({ length: 199 }, (_, index) => index + 2), 1, 0, 1000000];
+const pluralRulesCache = new Map();
+const oneOnlyCache = new Map();
 
 /** Returns a short hash of a source text */
 export function hashText(text) {
   return createHash('sha1').update(text).digest('hex').slice(0, 10);
 }
 
+/** Returns the plural rules of a language, created once per language */
+function getPluralRules(language) {
+  if (!pluralRulesCache.has(language)) pluralRulesCache.set(language, new Intl.PluralRules(language));
+  return pluralRulesCache.get(language);
+}
+
 /** Returns the plural categories of a language in i18next suffix order */
 export function getPluralCategories(language) {
-  const categories = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+  const categories = getPluralRules(language).resolvedOptions().pluralCategories;
   return CATEGORY_ORDER.filter((category) => categories.includes(category));
 }
 
 /** Returns the smallest sample count that selects the plural category in a language */
 export function findSampleCount(language, category) {
-  const rules = new Intl.PluralRules(language);
+  const rules = getPluralRules(language);
   return SAMPLE_COUNTS.find((count) => rules.select(count) === category) ?? null;
 }
 
 /** Returns whether the one category of a language matches the count 1 only */
-export function isOneOnlyForSingle(language) {
-  const rules = new Intl.PluralRules(language);
-  return SAMPLE_COUNTS.every((count) => (rules.select(count) === 'one') === (count === 1));
+function isOneOnlyForSingle(language) {
+  if (!oneOnlyCache.has(language)) {
+    const rules = getPluralRules(language);
+    oneOnlyCache.set(language, SAMPLE_COUNTS.every((count) => (rules.select(count) === 'one') === (count === 1)));
+  }
+  return oneOnlyCache.get(language);
 }
 
 /** Returns the base keys of the i18next plural groups in the source messages */
-export function findPluralBases(sourceMessages) {
+function findPluralBases(sourceMessages) {
   const otherKeys = Object.keys(sourceMessages).filter((key) => key.endsWith('_other'));
   return new Set(otherKeys.map((key) => key.slice(0, -'_other'.length)));
 }

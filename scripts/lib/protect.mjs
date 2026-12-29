@@ -41,9 +41,18 @@ export function restoreText(translatedHtml) {
   return unescapeHtml(translatedHtml.replace(NO_TRANSLATE_SPAN, '$1'));
 }
 
-/** Returns the sorted placeholders of a text */
-export function listPlaceholders(text) {
-  return (text.match(/\{\{[^}]+\}\}/g) ?? []).sort();
+/** Returns the placeholders of a text */
+function listPlaceholders(text) {
+  return new Set(text.match(/\{\{[^}]+\}\}/g) ?? []);
+}
+
+/** Returns the source placeholders a translation lacks and the placeholders it adds, where plural forms may leave out the count */
+export function comparePlaceholders(sourceText, translation, category = null) {
+  const allowed = listPlaceholders(sourceText);
+  const actual = listPlaceholders(translation);
+  const missing = [...allowed].filter((placeholder) => !actual.has(placeholder) && !(category && placeholder === '{{count}}'));
+  const unknown = [...actual].filter((placeholder) => !allowed.has(placeholder));
+  return { missing, unknown };
 }
 
 /** Replaces the single occurrence of the sample count with the count placeholder, or returns null */

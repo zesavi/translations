@@ -1,7 +1,7 @@
 // Usage: node scripts/check.mjs [--summary file.md]
 import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUNDLED_LANGUAGES, NAMESPACES, ROOT, SOURCE_LANGUAGE, readLocale, readOption, readTargetLanguages } from './lib/files.mjs';
+import { BUNDLED_LANGUAGES, NAMESPACES, ROOT, SOURCE_LANGUAGE, readLocale, readOption, readTargetLanguages, runScript } from './lib/files.mjs';
 import { validateLanguage, validateSource } from './lib/validate.mjs';
 
 const MAX_LINES_PER_FILE = 20;
@@ -53,4 +53,4 @@ async function main() {
   if (errorCount) process.exit(1);
 }
 
-main();
+runScript(main);

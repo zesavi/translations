@@ -11,12 +11,7 @@
     "check": "node scripts/check.mjs",
     "test": "node --test",
     "translate": "node scripts/translate-missing.mjs",
-    "review:export": "node scripts/review-export.mjs",
-    "review:import": "node scripts/review-import.mjs",
     "manifest": "node scripts/build-manifest.mjs",
     "sync-languages": "node scripts/sync-languages.mjs"
-  },
-  "dependencies": {
-    "exceljs": "^4.4.0"
   }
 }

@@ -46,9 +46,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-
-      - run: npm ci
 
       # Without a language list only languages that already have files are translated, so a run never starts all languages by itself
       - name: Translate new and changed keys
@@ -57,9 +54,6 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_MIN_INTERVAL_MS: ${{ vars.GEMINI_MIN_INTERVAL_MS }}
           GEMINI_THINKING_LEVEL: ${{ vars.GEMINI_THINKING_LEVEL }}
-          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
-          CLYPPAI_API_TOKEN: ${{ secrets.CLYPPAI_API_TOKEN }}
-          CLYPPAI_API_URL: ${{ vars.CLYPPAI_API_URL }}
           LANGUAGE: ${{ inputs.language }}
           FORCE: ${{ inputs.force }}
         run: |
@@ -111,7 +105,7 @@ jobs:
           git push origin "HEAD:$BRANCH" "$next"
           echo "Published $next" >> "$GITHUB_STEP_SUMMARY"
 
-      # Uses Workload Identity, set up once as described in docs/BUCKET_SETUP.md
+      # Signs in with Workload Identity, see "Publishing to the bucket" in the README
       - name: Sign in to Google Cloud
         id: gcp-auth
         if: ${{ !cancelled() && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
@@ -140,7 +134,7 @@ jobs:
 
       - name: Warn when the bucket is not set up
         if: ${{ !cancelled() && vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' }}
-        run: echo "::warning title=Not uploaded::Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT as described in docs/BUCKET_SETUP.md"
+        run: echo "::warning title=Not uploaded::Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT as described in the README"
 
       # Keeps one open issue listing the texts without a translation, comments when the list changes so watchers get an email, and closes it when nothing is left
       - name: Update the translation report issue

@@ -6,13 +6,13 @@ export function describeLanguage(code) {
   return NAME_OVERRIDES[code] ?? LANGUAGE_NAMES.of(code) ?? code;
 }
 
-/** Returns the system prompt that asks for UI translations into one language */
-export function buildSystemPrompt(code) {
+/** Returns the system prompt that asks for UI translations into one language, keeping the glossary terms as they are */
+export function buildSystemPrompt(code, doNotTranslate = []) {
   return [
     `Translate user interface texts of Clypp, a web app for creating, editing and translating work instruction videos, from English into ${describeLanguage(code)}.`,
     'Keep translations short and natural for buttons, labels and messages.',
     'Copy every <span translate="no" class="notranslate">...</span> element unchanged, including its content, and keep all other HTML tags and entities.',
-    'Never translate Clypp or Clypps.',
+    ...(doNotTranslate.length ? [`Never translate these terms: ${doNotTranslate.join(', ')}.`] : []),
     'Answer with JSON: {"translations": [...]}, one translation per input text, in the same order and with the same number of items.',
   ].join(' ');
 }
@@ -24,23 +24,15 @@ export function buildUserMessage(texts) {
 
 /** Returns the translations of a model answer, or empty texts when the answer does not match the input */
 export function parseTranslations(answer, expectedCount) {
+  const empty = Array(expectedCount).fill('');
   try {
     let parsed = answer.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+    // Some answers wrap the JSON in a JSON string
     for (let depth = 0; typeof parsed === 'string' && depth < 2; depth += 1) parsed = JSON.parse(parsed);
     const translations = Array.isArray(parsed) ? parsed : parsed?.translations;
-    if (!Array.isArray(translations) || translations.length !== expectedCount) return Array(expectedCount).fill('');
+    if (!Array.isArray(translations) || translations.length !== expectedCount) return empty;
     return translations.map((text) => (typeof text === 'string' ? text : ''));
   } catch {
-    return Array(expectedCount).fill('');
+    return empty;
   }
-}
-
-/** Returns a function that waits until at least the interval has passed since its previous call */
-export function createRequestSpacer(intervalMs) {
-  let nextRequestAt = 0;
-  return async () => {
-    const waitMs = nextRequestAt - Date.now();
-    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
-    nextRequestAt = Date.now() + intervalMs;
-  };
 }
