@@ -1,5 +1,5 @@
 {
-  "version": "v1.0.7",
+  "version": "v1.0.8",
   "fallback": "en",
   "bundled": [
     "en",
@@ -98,6 +98,11 @@
       "rtl": false
     },
     {
+      "code": "mk",
+      "name": "Македонски",
+      "rtl": false
+    },
+    {
       "code": "nb",
       "name": "Norsk bokmål",
       "rtl": false
@@ -140,6 +145,11 @@
     {
       "code": "sl",
       "name": "Slovenščina",
+      "rtl": false
+    },
+    {
+      "code": "sq",
+      "name": "Shqip",
       "rtl": false
     },
     {
