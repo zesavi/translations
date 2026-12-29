@@ -1,5 +1,5 @@
 {
-  "version": "v1.0.4",
+  "version": "v1.0.5",
   "fallback": "en",
   "bundled": [
     "en",
@@ -30,6 +30,11 @@
     {
       "code": "es",
       "name": "Español",
+      "rtl": false
+    },
+    {
+      "code": "hi",
+      "name": "हिन्दी",
       "rtl": false
     },
     {
