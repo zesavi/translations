@@ -1,5 +1,8 @@
+import { QuotaExceededError, isRefusedRequest } from './http.mjs';
 import { findSampleCount } from './keys.mjs';
 import { comparePlaceholders, protectText, restoreSampleCount, restoreText } from './protect.mjs';
+
+const RETRY_BATCH_SIZE = 10;
 
 /** Returns the keys of one language to translate, the reviewed keys whose source changed, and the messages to keep */
 export function planLanguage({ required, messages, reviewed, changedKeys, force = false }) {
@@ -53,30 +56,48 @@ async function runWithConcurrency(items, limit, worker) {
   if (firstError) throw firstError;
 }
 
-/** Translates prepared jobs in batches and returns the translations and the jobs that failed */
-async function translateBatches(prepared, language, { provider, pattern }) {
-  const batches = [];
-  for (let start = 0; start < prepared.length; start += provider.batchSize) batches.push(prepared.slice(start, start + provider.batchSize));
-  const results = new Map();
-  const failed = [];
-  await runWithConcurrency(batches, provider.concurrency ?? 1, async (batch) => {
-    const translated = await provider.translate(batch.map((job) => protectText(job.text, pattern)), language);
-    batch.forEach((job, index) => {
-      const text = finishJob(job, translated[index] ?? '');
-      if (text === null) failed.push(job);
-      else results.set(job.key, text);
-    });
-  });
-  return { results, failed };
+/** Returns whether an error means no further request can succeed, so the run stops after saving what is done */
+function isStopError(error) {
+  return error instanceof QuotaExceededError || isRefusedRequest(error);
 }
 
-/** Translates the jobs of one language and returns the translations and the keys that failed */
+/** Translates prepared jobs in batches and returns the translations, the failed jobs, the error that stopped the batches and the failed requests */
+async function translateBatches(prepared, language, { provider, pattern, batchSize = provider.batchSize }) {
+  const batches = [];
+  for (let start = 0; start < prepared.length; start += batchSize) batches.push(prepared.slice(start, start + batchSize));
+  const outcome = { results: new Map(), failed: [], stopError: null, requestErrors: [] };
+  await runWithConcurrency(batches, provider.concurrency ?? 1, async (batch) => {
+    if (outcome.stopError) {
+      outcome.failed.push(...batch);
+      return;
+    }
+    try {
+      const translated = await provider.translate(batch.map((job) => protectText(job.text, pattern)), language);
+      batch.forEach((job, index) => {
+        const text = finishJob(job, translated[index] ?? '');
+        if (text === null) outcome.failed.push(job);
+        else outcome.results.set(job.key, text);
+      });
+    } catch (error) {
+      if (isStopError(error)) outcome.stopError ??= error;
+      else outcome.requestErrors.push(error);
+      outcome.failed.push(...batch);
+    }
+  });
+  return outcome;
+}
+
+/** Translates the jobs of one language and returns the translations, the failed keys, the error that stopped the run and the failed requests */
 export async function translateJobs(jobs, language, { source, provider, pattern }) {
   const prepared = jobs.map((job) => prepareJob({ ...job, sourceText: source[job.sourceKey] }, language, true));
   const first = await translateBatches(prepared, language, { provider, pattern });
-  // Plural forms whose sample number came back as a word are sent again with the placeholder
-  const retries = first.failed.filter((job) => job.sampleCount !== null).map((job) => prepareJob(job, language, false));
-  const second = await translateBatches(retries, language, { provider, pattern });
-  const failedKeys = [...first.failed.filter((job) => job.sampleCount === null), ...second.failed].map((job) => job.key);
-  return { results: new Map([...first.results, ...second.results]), failedKeys };
+  // Failed texts are sent again in small batches, so one wrong answer loses few texts, and plural forms with the placeholder instead of a sample number
+  const retries = first.stopError ? [] : first.failed.map((job) => prepareJob(job, language, false));
+  const second = await translateBatches(retries, language, { provider, pattern, batchSize: RETRY_BATCH_SIZE });
+  return {
+    results: new Map([...first.results, ...second.results]),
+    failedKeys: (first.stopError ? first.failed : second.failed).map((job) => job.key),
+    stopError: first.stopError ?? second.stopError,
+    requestErrors: [...first.requestErrors, ...second.requestErrors],
+  };
 }

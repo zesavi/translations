@@ -1,4 +1,5 @@
 // Usage: GEMINI_API_KEY=... node scripts/translate-missing.mjs [--language pl,cs | --only-started] [--namespace react] [--force] [--summary file.md]
+// Without --language or --only-started it translates every language in languages.json
 import { writeFile } from 'node:fs/promises';
 import {
   NAMESPACES,
@@ -52,29 +53,31 @@ async function planNamespace(namespace, selection, state) {
   return plans;
 }
 
-/** Translates and writes one planned language and returns its summary row */
+const NOTHING_TO_TRANSLATE = { results: new Map(), failedKeys: [], stopError: null, requestErrors: [] };
+
+/** Translates and writes one planned language, keeping what was translated before a stop, and returns its summary row */
 async function runPlan(plan, translation, state) {
   const { namespace, language, required, source, jobs, kept } = plan;
-  const { results, failedKeys } = jobs.length
-    ? await translateJobs(jobs, language, { source, ...translation })
-    : { results: new Map(), failedKeys: [] };
+  const outcome = jobs.length ? await translateJobs(jobs, language, { source, ...translation }) : NOTHING_TO_TRANSLATE;
+  const { results, failedKeys, stopError, requestErrors } = outcome;
   for (const key of failedKeys) delete kept[key];
   await writeLocale(namespace, language, orderMessages(required, { ...kept, ...Object.fromEntries(results) }));
   const reviewed = state[namespace].reviewed[language];
   if (reviewed) state[namespace].reviewed[language] = reviewed.filter((key) => required.has(key));
   console.log(`${namespace}/${language}: ${results.size} translated, ${failedKeys.length} failed`);
-  return { ...plan, translated: results.size, failedKeys };
+  if (requestErrors.length) {
+    console.log(`::warning title=${namespace}/${language}::${requestErrors.length} requests failed, first: ${requestErrors[0].message}`);
+  }
+  return { ...plan, translated: results.size, failedKeys, stopError };
 }
 
-/** Runs every plan in order and stops at the first error, keeping the languages finished before it */
+/** Runs every plan in order and stops after the plan that hit a stop error, keeping everything translated before it */
 async function runPlans(plans, translation, state) {
   const rows = [];
   for (const plan of plans) {
-    try {
-      rows.push(await runPlan(plan, translation, state));
-    } catch (error) {
-      return { rows, stopError: error };
-    }
+    const row = await runPlan(plan, translation, state);
+    rows.push(row);
+    if (row.stopError) return { rows, stopError: row.stopError };
   }
   return { rows, stopError: null };
 }
@@ -95,7 +98,7 @@ function formatKeys(keys) {
 /** Returns the run summary in Markdown, with the reason when the run stopped early */
 function buildSummary(rows, translatorName, stopReason) {
   const lines = ['## Machine translation', ''];
-  if (stopReason) lines.push(`**Stopped early, finished languages are kept:** ${stopReason}`, '');
+  if (stopReason) lines.push(`**Stopped early, everything translated before the stop is kept:** ${stopReason}`, '');
   const changed = rows.filter((row) => row.translated || row.failedKeys.length || row.flagged.length);
   if (!changed.length) return [...lines, 'Nothing translated.', ''].join('\n');
   lines.push(`Translated with ${translatorName}.`, '', '| Namespace | Language | Translated | Failed |', '|---|---|---|---|');
@@ -126,6 +129,7 @@ async function main() {
   const summaryPath = readOption('summary');
   if (typeof summaryPath === 'string') await writeFile(summaryPath, buildSummary(rows, provider?.name, stopError?.message));
   if (stopError instanceof QuotaExceededError) console.log(`::warning title=Translation stopped::${stopError.message}`);
+  // A refused request, such as a wrong key or model, fails the step after the finished translations are written
   else if (stopError) throw stopError;
 }
 

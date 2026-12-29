@@ -27,9 +27,13 @@ To use a new key in app code before it is published, merge it here first. Until 
 
 - Only keys that are missing or whose English changed are translated. `--force` retranslates every key that is not reviewed.
 - Placeholders (`{{name}}`), HTML tags and the terms in `glossary.json` are wrapped in no-translate markers. The glossary terms are also named in the Gemini prompt.
-- A translation whose placeholders differ from the English, or that comes back empty, is not saved. The apps show English for it, and it is listed in the translation report.
+- Texts go to Gemini in batches of 50, 4 at a time. Texts that fail are sent once more in batches of 10, so one wrong answer does not lose a whole batch.
+- A translation whose placeholders differ from the English, or that comes back empty, is not saved after that retry. The apps show English for it, and it is listed in the translation report.
 - Plural keys (`_one`, `_other`) get every plural form the language needs, such as `_few` and `_many` for Polish.
-- A rate limit that lasts through every retry stops the run. Languages finished before it are kept.
+- If the run stops in the middle, everything translated until then is still committed, published and uploaded, including the part of the language that was in progress. The next run translates the rest.
+  - A used up quota (a rate limit that lasts through every retry) stops the run with a warning.
+  - A refused request, such as a wrong key or model, stops the run and marks it failed.
+  - A server or network error that lasts through every retry only fails the texts of that request. The run carries on, and those texts are listed in the translation report.
 
 ## Starting a language
 
@@ -37,7 +41,13 @@ To use a new key in app code before it is published, merge it here first. Until 
 node scripts/sync-languages.mjs ../fe_react/src/core/config/language-names.json
 ```
 
-This adds every language of the backend list to `languages.json`. Add new codes to the language description in `.github/workflows/translate.yml` too, so they show in the Run workflow form. A language is translated once a manual run names it: Actions, **Translate and publish**, Run workflow, language `es,it,pl`. After that, every run keeps it up to date.
+This adds every language of the backend list to `languages.json`. Add new codes to the language description in `.github/workflows/translate.yml` too, so they show in the Run workflow form. A push only updates the languages that already have files. To start new languages, run the workflow by hand (Actions, **Translate and publish**, Run workflow):
+
+- **All languages** ticked: translates into every language in `languages.json`, starting the ones that have no files yet.
+- **Or only these languages**: a comma separated list such as `ja,tr,zh`.
+- **Translate again**: also retranslates texts that already have a translation. Reviewed texts are never changed.
+
+After its first run, every push keeps a language up to date.
 
 A language appears in the apps as soon as it has files for both apps. To take a language out of the apps, add `"hidden": true` to it in `languages.json`.
 

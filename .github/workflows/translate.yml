@@ -10,18 +10,24 @@ on:
       - 'glossary.json'
   workflow_dispatch:
     inputs:
+      all_languages:
+        description: 'All languages: translate into every language in languages.json, including the ones not started yet'
+        required: false
+        type: boolean
+        default: false
       language:
         description: >-
-          Languages to translate, comma separated, for example es,it,nl,pt. Empty: languages that already have files.
-          Codes: de German, fr French, ar Arabic, bg Bulgarian, bs Bosnian, ca Catalan, cs Czech, da Danish,
-          el Greek, es Spanish, fi Finnish, hi Hindi, hr Croatian, hu Hungarian, it Italian, ja Japanese,
+          Or only these languages, comma separated, for example ja,tr,zh.
+          Leave empty (and All languages unticked) to update only the languages already translated.
+          Codes: ar Arabic, bg Bulgarian, bs Bosnian, ca Catalan, cs Czech, da Danish, de German, el Greek,
+          es Spanish, fi Finnish, fr French, hi Hindi, hr Croatian, hu Hungarian, it Italian, ja Japanese,
           ko Korean, nb Norwegian, nl Dutch, pl Polish, pt Portuguese, pt-BR Brazilian Portuguese,
           ro Romanian, ru Russian, sk Slovak, sl Slovenian, sr Serbian, sv Swedish, th Thai, tr Turkish,
           uk Ukrainian, vi Vietnamese, zh Chinese (Simplified), zh-Hant Chinese (Traditional)
         required: false
         type: string
       force:
-        description: 'Retranslate every machine translated key'
+        description: 'Translate again: also texts that already have a translation (reviewed texts are never changed)'
         required: false
         type: boolean
         default: false
@@ -47,18 +53,22 @@ jobs:
         with:
           node-version: 22
 
-      # Without a language list only languages that already have files are translated, so a run never starts all languages by itself
+      # A push only updates the languages that already have files, so new languages start only from a manual run
       - name: Translate new and changed keys
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_MIN_INTERVAL_MS: ${{ vars.GEMINI_MIN_INTERVAL_MS }}
           GEMINI_THINKING_LEVEL: ${{ vars.GEMINI_THINKING_LEVEL }}
+          ALL_LANGUAGES: ${{ inputs.all_languages }}
           LANGUAGE: ${{ inputs.language }}
           FORCE: ${{ inputs.force }}
         run: |
           args=(--summary translation-summary.md)
-          if [ -n "$LANGUAGE" ]; then args+=(--language "$LANGUAGE"); else args+=(--only-started); fi
+          # All languages wins over a language list; without either, only the languages that have files are updated
+          if [ "$ALL_LANGUAGES" = "true" ]; then :
+          elif [ -n "$LANGUAGE" ]; then args+=(--language "$LANGUAGE")
+          else args+=(--only-started); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           node scripts/translate-missing.mjs "${args[@]}"
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { QuotaExceededError } from '../scripts/lib/http.mjs';
+import { QuotaExceededError, RequestError } from '../scripts/lib/http.mjs';
 import { buildRequiredKeys } from '../scripts/lib/keys.mjs';
 import { buildProtectPattern } from '../scripts/lib/protect.mjs';
 import { planLanguage, translateJobs } from '../scripts/lib/translator.mjs';
@@ -101,10 +101,46 @@ test('sends texts in batches of the provider size', async () => {
   assert.equal(results.get('third'), 'THREE');
 });
 
-test('stops with the quota error once the quota is used up', async () => {
-  const provider = { batchSize: 1, async translate() { throw new QuotaExceededError('used up'); } };
-  const options = { source, provider, pattern: buildProtectPattern() };
-  await assert.rejects(translateJobs([{ key: 'save', sourceKey: 'save' }], 'pl', options), QuotaExceededError);
+/** Returns a provider that translates one text per request and throws the error for the texts listed */
+function createFailingProvider(errorsByText) {
+  return {
+    batchSize: 1,
+    calls: [],
+    async translate([text]) {
+      this.calls.push(text);
+      if (errorsByText[text]) throw errorsByText[text];
+      return [text.toUpperCase()];
+    },
+  };
+}
+
+const threeTexts = { first: 'One', second: 'Two', third: 'Three' };
+const threeJobs = Object.keys(threeTexts).map((key) => ({ key, sourceKey: key, category: null }));
+
+test('keeps the texts translated before the quota ran out and sends nothing after it', async () => {
+  const provider = createFailingProvider({ Two: new QuotaExceededError('used up') });
+  const outcome = await translateJobs(threeJobs, 'de', { source: threeTexts, provider, pattern: buildProtectPattern() });
+  assert.equal(outcome.results.get('first'), 'ONE');
+  assert.deepEqual(outcome.failedKeys, ['second', 'third']);
+  assert.ok(outcome.stopError instanceof QuotaExceededError);
+  assert.deepEqual(provider.calls, ['One', 'Two']);
+});
+
+test('keeps the texts translated before a refused request and stops', async () => {
+  const provider = createFailingProvider({ Two: new RequestError('bad key', 403) });
+  const outcome = await translateJobs(threeJobs, 'de', { source: threeTexts, provider, pattern: buildProtectPattern() });
+  assert.equal(outcome.results.get('first'), 'ONE');
+  assert.equal(outcome.stopError.status, 403);
+  assert.deepEqual(outcome.failedKeys, ['second', 'third']);
+});
+
+test('carries on after a server error and reports the texts of that request as failed', async () => {
+  const provider = createFailingProvider({ Two: new RequestError('unavailable', 503) });
+  const outcome = await translateJobs(threeJobs, 'de', { source: threeTexts, provider, pattern: buildProtectPattern() });
+  assert.equal(outcome.results.get('third'), 'THREE');
+  assert.deepEqual(outcome.failedKeys, ['second']);
+  assert.equal(outcome.stopError, null);
+  assert.equal(outcome.requestErrors.length, 2);
 });
 
 test('sends at most the provider concurrency of batches at once', async () => {
@@ -126,4 +162,21 @@ test('sends at most the provider concurrency of batches at once', async () => {
   const { results } = await translateJobs(jobs, 'de', { source: messages, provider, pattern: buildProtectPattern() });
   assert.equal(mostRunning, 2);
   assert.equal(results.size, 4);
+});
+
+test('sends the texts of a batch with a wrong answer again in small batches', async () => {
+  const provider = {
+    batchSize: 50,
+    calls: [],
+    async translate(texts) {
+      this.calls.push(texts.length);
+      return texts.length > 10 ? texts.map(() => '') : texts;
+    },
+  };
+  const messages = Object.fromEntries(Array.from({ length: 25 }, (_, index) => [`key${index}`, `Text ${index}`]));
+  const jobs = Object.keys(messages).map((key) => ({ key, sourceKey: key, category: null }));
+  const { results, failedKeys } = await translateJobs(jobs, 'de', { source: messages, provider, pattern: buildProtectPattern() });
+  assert.deepEqual(provider.calls, [25, 10, 10, 5]);
+  assert.equal(results.size, 25);
+  assert.deepEqual(failedKeys, []);
 });
