@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC가 꺼져 있습니다. 기기 설정에서 활성화한 후 다시 시도해 주세요.",
   "This card could not be read. Please try again.": "이 카드를 읽을 수 없습니다. 다시 시도해 주세요.",
   "Hold your card to the back of your phone.": "휴대폰 뒷면에 카드를 가져다 대세요.",
-  "Scan NFC card": "NFC 카드 스캔"
+  "Scan NFC card": "NFC 카드 스캔",
+  "Show password": "비밀번호 표시"
 }

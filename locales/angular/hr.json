@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC je isključen. Uključite ga u postavkama uređaja i pokušajte ponovno.",
   "This card could not be read. Please try again.": "Ova se kartica nije mogla pročitati. Pokušajte ponovno.",
   "Hold your card to the back of your phone.": "Prislonite karticu na stražnju stranu telefona.",
-  "Scan NFC card": "Skeniraj NFC karticu"
+  "Scan NFC card": "Skeniraj NFC karticu",
+  "Show password": "Prikaži lozinku"
 }

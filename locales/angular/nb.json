@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC er slått av. Vennligst slå det på i enhetsinnstillingene og prøv igjen.",
   "This card could not be read. Please try again.": "Dette kortet kunne ikke leses. Vennligst prøv igjen.",
   "Hold your card to the back of your phone.": "Hold kortet mot baksiden av telefonen.",
-  "Scan NFC card": "Skann NFC-kort"
+  "Scan NFC card": "Skann NFC-kort",
+  "Show password": "Vis passord"
 }

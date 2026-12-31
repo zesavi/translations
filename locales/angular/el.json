@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "Το NFC είναι απενεργοποιημένο. Ενεργοποιήστε το στις ρυθμίσεις της συσκευής σας και δοκιμάστε ξανά.",
   "This card could not be read. Please try again.": "Δεν ήταν δυνατή η ανάγνωση αυτής της κάρτας. Δοκιμάστε ξανά.",
   "Hold your card to the back of your phone.": "Κρατήστε την κάρτα σας στο πίσω μέρος του τηλεφώνου σας.",
-  "Scan NFC card": "Σάρωση κάρτας NFC"
+  "Scan NFC card": "Σάρωση κάρτας NFC",
+  "Show password": "Εμφάνιση κωδικού πρόσβασης"
 }

@@ -12545,7 +12545,8 @@
       "NFC is turned off. Please turn it on in your device settings and try again.": "a9b224c81c",
       "This card could not be read. Please try again.": "9cf65a5056",
       "Hold your card to the back of your phone.": "597ecae25c",
-      "Scan NFC card": "50456f46f7"
+      "Scan NFC card": "50456f46f7",
+      "Show password": "044b852f30"
     },
     "reviewed": {
       "de": [

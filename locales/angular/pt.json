@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "A NFC está desativada. Ative-a nas definições do seu dispositivo e tente novamente.",
   "This card could not be read. Please try again.": "Não foi possível ler este cartão. Por favor, tente novamente.",
   "Hold your card to the back of your phone.": "Aproxime o seu cartão da parte de trás do telemóvel.",
-  "Scan NFC card": "Ler cartão NFC"
+  "Scan NFC card": "Ler cartão NFC",
+  "Show password": "Mostrar palavra-passe"
 }

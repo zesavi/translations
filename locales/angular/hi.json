@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC बंद है। कृपया इसे अपने डिवाइस सेटिंग्स में चालू करें और पुनः प्रयास करें।",
   "This card could not be read. Please try again.": "यह कार्ड पढ़ा नहीं जा सका। कृपया पुनः प्रयास करें।",
   "Hold your card to the back of your phone.": "अपने कार्ड को अपने फोन के पिछले हिस्से पर रखें।",
-  "Scan NFC card": "NFC कार्ड स्कैन करें"
+  "Scan NFC card": "NFC कार्ड स्कैन करें",
+  "Show password": "पासवर्ड दिखाएं"
 }

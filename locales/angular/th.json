@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC ปิดอยู่ โปรดเปิดใช้งานในการตั้งค่าอุปกรณ์ของคุณแล้วลองอีกครั้ง",
   "This card could not be read. Please try again.": "ไม่สามารถอ่านบัตรนี้ได้ โปรดลองอีกครั้ง",
   "Hold your card to the back of your phone.": "แตะบัตรของคุณที่ด้านหลังโทรศัพท์",
-  "Scan NFC card": "สแกนบัตร NFC"
+  "Scan NFC card": "สแกนบัตร NFC",
+  "Show password": "แสดงรหัสผ่าน"
 }

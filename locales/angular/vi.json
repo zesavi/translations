@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC đang tắt. Vui lòng bật NFC trong cài đặt thiết bị và thử lại.",
   "This card could not be read. Please try again.": "Không thể đọc thẻ này. Vui lòng thử lại.",
   "Hold your card to the back of your phone.": "Giữ thẻ của bạn ở mặt sau điện thoại.",
-  "Scan NFC card": "Quét thẻ NFC"
+  "Scan NFC card": "Quét thẻ NFC",
+  "Show password": "Hiện mật khẩu"
 }

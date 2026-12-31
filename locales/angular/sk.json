@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFC je vypnuté. Zapnite ho v nastaveniach zariadenia a skúste to znova.",
   "This card could not be read. Please try again.": "Túto kartu sa nepodarilo prečítať. Skúste to znova.",
   "Hold your card to the back of your phone.": "Priložte kartu k zadnej strane telefónu.",
-  "Scan NFC card": "Naskenovať kartu NFC"
+  "Scan NFC card": "Naskenovať kartu NFC",
+  "Show password": "Zobraziť heslo"
 }

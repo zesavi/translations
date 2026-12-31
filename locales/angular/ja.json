@@ -2269,5 +2269,6 @@
   "NFC is turned off. Please turn it on in your device settings and try again.": "NFCがオフになっています。デバイスの設定でオンにして再度お試しください。",
   "This card could not be read. Please try again.": "このカードを読み取れませんでした。もう一度お試しください。",
   "Hold your card to the back of your phone.": "スマートフォン背面にカードをかざしてください。",
-  "Scan NFC card": "NFCカードをスキャン"
+  "Scan NFC card": "NFCカードをスキャン",
+  "Show password": "パスワードを表示"
 }
