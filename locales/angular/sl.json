@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Te kartice ni bilo mogoče prebrati. Prosimo, poskusite znova.",
   "Hold your card to the back of your phone.": "Prislonite kartico na zadnjo stran telefona.",
   "Scan NFC card": "Skeniraj kartico NFC",
-  "Show password": "Prikaži geslo"
+  "Show password": "Prikaži geslo",
+  "Start": "Domov",
+  "Dashboard": "Nadzorna plošča"
 }

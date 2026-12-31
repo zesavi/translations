@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "このカードを読み取れませんでした。もう一度お試しください。",
   "Hold your card to the back of your phone.": "スマートフォン背面にカードをかざしてください。",
   "Scan NFC card": "NFCカードをスキャン",
-  "Show password": "パスワードを表示"
+  "Show password": "パスワードを表示",
+  "Start": "ホーム",
+  "Dashboard": "ダッシュボード"
 }

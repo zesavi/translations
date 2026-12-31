@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "تعذر قراءة هذه البطاقة. يرجى المحاولة مرة أخرى.",
   "Hold your card to the back of your phone.": "قرّب بطاقتك من الجزء الخلفي لهاتفك.",
   "Scan NFC card": "مسح بطاقة NFC",
-  "Show password": "إظهار كلمة المرور"
+  "Show password": "إظهار كلمة المرور",
+  "Start": "الرئيسية",
+  "Dashboard": "لوحة المعلومات"
 }

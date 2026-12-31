@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Оваа картичка не може да се прочита. Обидете се повторно.",
   "Hold your card to the back of your phone.": "Држете ја картичката на задната страна од телефонот.",
   "Scan NFC card": "Скенирај NFC-картичка",
-  "Show password": "Прикажи лозинка"
+  "Show password": "Прикажи лозинка",
+  "Start": "Почетна",
+  "Dashboard": "Контролна табла"
 }

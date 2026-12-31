@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Deze kaart kon niet worden gelezen. Probeer het nog eens.",
   "Hold your card to the back of your phone.": "Houd je kaart tegen de achterkant van je telefoon.",
   "Scan NFC card": "Scan NFC-kaart",
-  "Show password": "Wachtwoord tonen"
+  "Show password": "Wachtwoord tonen",
+  "Start": "Start",
+  "Dashboard": "Dashboard"
 }

@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Không thể đọc thẻ này. Vui lòng thử lại.",
   "Hold your card to the back of your phone.": "Giữ thẻ của bạn ở mặt sau điện thoại.",
   "Scan NFC card": "Quét thẻ NFC",
-  "Show password": "Hiện mật khẩu"
+  "Show password": "Hiện mật khẩu",
+  "Start": "Trang chủ",
+  "Dashboard": "Bảng điều khiển"
 }

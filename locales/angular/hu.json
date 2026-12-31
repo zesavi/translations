@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Ezt a kártyát nem sikerült beolvasni. Kérjük, próbálja újra.",
   "Hold your card to the back of your phone.": "Tartsa a kártyát a telefon hátuljához.",
   "Scan NFC card": "NFC-kártya beolvasása",
-  "Show password": "Jelszó megjelenítése"
+  "Show password": "Jelszó megjelenítése",
+  "Start": "Kezdőlap",
+  "Dashboard": "Irányítópult"
 }

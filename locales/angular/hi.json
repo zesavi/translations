@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "यह कार्ड पढ़ा नहीं जा सका। कृपया पुनः प्रयास करें।",
   "Hold your card to the back of your phone.": "अपने कार्ड को अपने फोन के पिछले हिस्से पर रखें।",
   "Scan NFC card": "NFC कार्ड स्कैन करें",
-  "Show password": "पासवर्ड दिखाएं"
+  "Show password": "पासवर्ड दिखाएं",
+  "Start": "होम",
+  "Dashboard": "डैशबोर्ड"
 }

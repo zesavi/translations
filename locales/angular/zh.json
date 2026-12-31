@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "无法读取此卡。请重试。",
   "Hold your card to the back of your phone.": "将您的卡片贴近手机背面。",
   "Scan NFC card": "扫描 NFC 卡",
-  "Show password": "显示密码"
+  "Show password": "显示密码",
+  "Start": "首页",
+  "Dashboard": "仪表板"
 }

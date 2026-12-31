@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Dette kort kunne ikke læses. Prøv venligst igen.",
   "Hold your card to the back of your phone.": "Hold dit kort mod bagsiden af din telefon.",
   "Scan NFC card": "Scan NFC-kort",
-  "Show password": "Vis adgangskode"
+  "Show password": "Vis adgangskode",
+  "Start": "Start",
+  "Dashboard": "Dashboard"
 }

@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Не удалось прочитать эту карту. Пожалуйста, повторите попытку.",
   "Hold your card to the back of your phone.": "Приложите карту к задней панели телефона.",
   "Scan NFC card": "Сканировать карту NFC",
-  "Show password": "Показать пароль"
+  "Show password": "Показать пароль",
+  "Start": "Главная",
+  "Dashboard": "Панель управления"
 }

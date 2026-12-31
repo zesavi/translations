@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Não foi possível ler este cartão. Por favor, tente novamente.",
   "Hold your card to the back of your phone.": "Aproxime o seu cartão da parte de trás do telemóvel.",
   "Scan NFC card": "Ler cartão NFC",
-  "Show password": "Mostrar palavra-passe"
+  "Show password": "Mostrar palavra-passe",
+  "Start": "Início",
+  "Dashboard": "Painel"
 }

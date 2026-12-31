@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Tätä korttia ei voitu lukea. Yritä uudelleen.",
   "Hold your card to the back of your phone.": "Pidä korttia puhelimen taustapuolta vasten.",
   "Scan NFC card": "Skannaa NFC-kortti",
-  "Show password": "Näytä salasana"
+  "Show password": "Näytä salasana",
+  "Start": "Etusivu",
+  "Dashboard": "Hallintapaneeli"
 }

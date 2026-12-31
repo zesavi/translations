@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Acest card nu a putut fi citit. Încearcă din nou.",
   "Hold your card to the back of your phone.": "Apropie cardul de spatele telefonului.",
   "Scan NFC card": "Scanează cardul NFC",
-  "Show password": "Afișează parola"
+  "Show password": "Afișează parola",
+  "Start": "Acasă",
+  "Dashboard": "Panou de control"
 }

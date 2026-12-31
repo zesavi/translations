@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Kjo kartë nuk mund të lexohej. Ju lutemi provoni përsëri.",
   "Hold your card to the back of your phone.": "Mbajeni kartën në pjesën e pasme të celularit.",
   "Scan NFC card": "Skeno kartën NFC",
-  "Show password": "Shfaq fjalëkalimin"
+  "Show password": "Shfaq fjalëkalimin",
+  "Start": "Kreu",
+  "Dashboard": "Paneli"
 }

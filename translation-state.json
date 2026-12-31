@@ -14820,7 +14820,72 @@
         "Öffentlichen Link teilen",
         "Überprüfen",
         "Überschriebenes Audio",
-        "Überschriebenes Audio löschen"
+        "Überschriebenes Audio löschen",
+        "Start",
+        "Dashboard",
+        "Video Editor",
+        "View page",
+        "Playlist",
+        "Location",
+        "My Activities",
+        "All Topics",
+        "Tour Edit",
+        "Creating AI‑audio…",
+        "Failed to create audio",
+        "Falscher OTP-Pin",
+        "Max",
+        "It is displayed in the background of a new Clypp to ensure a 16:9 layout of video recordings",
+        "Please enter the profile name:",
+        "Views",
+        "views",
+        "Delete this training?",
+        "Delete Training",
+        "There is no training under your supervision",
+        "Video upload failed. Please try again.",
+        "Gelöscht",
+        "Failed video removed",
+        "Score",
+        "Search by name or email",
+        "An error occurred",
+        "Connect Outlook",
+        "Meeting link must be 300 characters or fewer",
+        "Max participants must be between 1 and",
+        "Edit",
+        "Failed to replace SCORM package",
+        "Failed to upload SCORM package",
+        "Session is full",
+        "Delete My Activity",
+        "Ok",
+        "Capture your screen",
+        "Turn slides into a Clypp",
+        "Add a video from your device",
+        "Original",
+        "Es wurde kein Video aufgenommen",
+        "You need Creator rights",
+        "Go to chapter",
+        "Expand All",
+        "Collapse All",
+        "Audio überschreiben",
+        "Discard changes",
+        "Audio ist im fertigen Video aktiviert",
+        "Audio ist im fertigen Video deaktiviert",
+        "Die Rauschunterdrückung ist aktiviert",
+        "Die Rauschunterdrückung ist deaktiviert",
+        "Older versions cannot be edited. Go to the latest version?",
+        "Search...",
+        "of",
+        "Go back",
+        "All",
+        "Redo",
+        "Pause",
+        "Your workspace ran out of Clypp Credits",
+        "Switch to new editor (beta)",
+        "Nothing to delete",
+        "Gray elements in the timeline will be removed forever and cannot be reset.",
+        "Duplicate existing content",
+        "Audio & Video",
+        "Device changed",
+        "_VideoSize_Exceed"
       ],
       "fr": [
         "% watched",
@@ -17092,7 +17157,208 @@
         "Öffentlichen Link teilen",
         "Überprüfen",
         "Überschriebenes Audio",
-        "Überschriebenes Audio löschen"
+        "Überschriebenes Audio löschen",
+        "Start",
+        "Dashboard",
+        "Video Editor",
+        "View page",
+        "Playlist",
+        "Location",
+        "My Activities",
+        "All Topics",
+        "Tour Edit",
+        "Creating AI‑audio…",
+        "Failed to create audio",
+        "Falscher OTP-Pin",
+        "Max",
+        "It is displayed in the background of a new Clypp to ensure a 16:9 layout of video recordings",
+        "Please enter the profile name:",
+        "Views",
+        "views",
+        "Delete this training?",
+        "Delete Training",
+        "There is no training under your supervision",
+        "Video upload failed. Please try again.",
+        "Gelöscht",
+        "Failed video removed",
+        "Score",
+        "Search by name or email",
+        "An error occurred",
+        "Connect Outlook",
+        "Meeting link must be 300 characters or fewer",
+        "Max participants must be between 1 and",
+        "Edit",
+        "Failed to replace SCORM package",
+        "Failed to upload SCORM package",
+        "Session is full",
+        "Delete My Activity",
+        "Ok",
+        "Capture your screen",
+        "Turn slides into a Clypp",
+        "Add a video from your device",
+        "Original",
+        "Es wurde kein Video aufgenommen",
+        "You need Creator rights",
+        "Go to chapter",
+        "Expand All",
+        "Collapse All",
+        "Audio überschreiben",
+        "Discard changes",
+        "Audio ist im fertigen Video aktiviert",
+        "Audio ist im fertigen Video deaktiviert",
+        "Die Rauschunterdrückung ist aktiviert",
+        "Die Rauschunterdrückung ist deaktiviert",
+        "Older versions cannot be edited. Go to the latest version?",
+        "Search...",
+        "of",
+        "Go back",
+        "All",
+        "Redo",
+        "Pause",
+        "Your workspace ran out of Clypp Credits",
+        "Switch to new editor (beta)",
+        "Nothing to delete",
+        "Gray elements in the timeline will be removed forever and cannot be reset.",
+        "Duplicate existing content",
+        "Audio & Video",
+        "Device changed",
+        "_VideoSize_Exceed"
+      ],
+      "ar": [
+        "Start",
+        "Dashboard"
+      ],
+      "bg": [
+        "Start",
+        "Dashboard"
+      ],
+      "bs": [
+        "Start",
+        "Dashboard"
+      ],
+      "ca": [
+        "Start",
+        "Dashboard"
+      ],
+      "cs": [
+        "Start",
+        "Dashboard"
+      ],
+      "da": [
+        "Start",
+        "Dashboard"
+      ],
+      "el": [
+        "Start",
+        "Dashboard"
+      ],
+      "es": [
+        "Start",
+        "Dashboard"
+      ],
+      "fi": [
+        "Start",
+        "Dashboard"
+      ],
+      "hi": [
+        "Start",
+        "Dashboard"
+      ],
+      "hr": [
+        "Start",
+        "Dashboard"
+      ],
+      "hu": [
+        "Start",
+        "Dashboard"
+      ],
+      "it": [
+        "Start",
+        "Dashboard"
+      ],
+      "ja": [
+        "Start",
+        "Dashboard"
+      ],
+      "ko": [
+        "Start",
+        "Dashboard"
+      ],
+      "mk": [
+        "Start",
+        "Dashboard"
+      ],
+      "nb": [
+        "Start",
+        "Dashboard"
+      ],
+      "nl": [
+        "Start",
+        "Dashboard"
+      ],
+      "pl": [
+        "Start",
+        "Dashboard"
+      ],
+      "pt": [
+        "Start",
+        "Dashboard"
+      ],
+      "pt-BR": [
+        "Start",
+        "Dashboard"
+      ],
+      "ro": [
+        "Start",
+        "Dashboard"
+      ],
+      "ru": [
+        "Start",
+        "Dashboard"
+      ],
+      "sk": [
+        "Start",
+        "Dashboard"
+      ],
+      "sl": [
+        "Start",
+        "Dashboard"
+      ],
+      "sq": [
+        "Start",
+        "Dashboard"
+      ],
+      "sr": [
+        "Start",
+        "Dashboard"
+      ],
+      "sv": [
+        "Start",
+        "Dashboard"
+      ],
+      "th": [
+        "Start",
+        "Dashboard"
+      ],
+      "tr": [
+        "Start",
+        "Dashboard"
+      ],
+      "uk": [
+        "Start",
+        "Dashboard"
+      ],
+      "vi": [
+        "Start",
+        "Dashboard"
+      ],
+      "zh": [
+        "Start",
+        "Dashboard"
+      ],
+      "zh-Hant": [
+        "Start",
+        "Dashboard"
       ]
     }
   }

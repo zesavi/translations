@@ -2270,5 +2270,7 @@
   "This card could not be read. Please try again.": "Bu kart okunamadı. Lütfen tekrar deneyin.",
   "Hold your card to the back of your phone.": "Kartınızı telefonunuzun arkasına yaklaştırın.",
   "Scan NFC card": "NFC kartını tara",
-  "Show password": "Parolayı göster"
+  "Show password": "Parolayı göster",
+  "Start": "Ana Sayfa",
+  "Dashboard": "Gösterge Paneli"
 }
