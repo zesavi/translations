@@ -45,8 +45,10 @@ jobs:
       issues: write
       id-token: write
     steps:
+      # The latest commit of the branch, not the one that started the run: a queued run needs the translations the run before it pushed
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -82,6 +84,7 @@ jobs:
 
       # Runs after a failed translation too, so finished languages are kept. Pushed with GITHUB_TOKEN, which does not start this workflow again
       - name: Commit translations
+        id: commit
         if: ${{ !cancelled() }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -91,12 +94,18 @@ jobs:
           git add locales translation-state.json
           if git diff --cached --quiet; then echo "No translation changes"; exit 0; fi
           git commit -m "chore: translate strings"
-          git pull --rebase origin "$BRANCH"
+          # Without the abort, the next steps would read files with conflict markers
+          if ! git pull --rebase origin "$BRANCH"; then
+            git rebase --abort || true
+            echo "::error title=Translations not saved::Could not rebase onto $BRANCH. Run the workflow again"
+            exit 1
+          fi
           git push origin "HEAD:$BRANCH"
 
       # The apps read manifest.json from the bucket and then load the files of that exact version
       - name: Publish a new version
-        if: ${{ !cancelled() }}
+        id: publish
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' }}
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
@@ -118,7 +127,7 @@ jobs:
       # Signs in with Workload Identity, see "Publishing to the bucket" in the README
       - name: Sign in to Google Cloud
         id: gcp-auth
-        if: ${{ !cancelled() && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}

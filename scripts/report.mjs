@@ -6,6 +6,8 @@ import { buildRequiredKeys, hashText } from './lib/keys.mjs';
 
 const MAX_KEYS_PER_LANGUAGE = 40;
 const MAX_TEXT_LENGTH = 120;
+// GitHub refuses issue bodies over 65536 characters
+const MAX_REPORT_LENGTH = 60000;
 
 /** Returns a text shortened and escaped for a Markdown table cell */
 function formatCell(text) {
@@ -43,6 +45,13 @@ function formatGroup({ namespace, language, missing }) {
   ];
 }
 
+/** Returns the report cut at a line break when it is too long for a GitHub issue */
+function limitLength(content) {
+  if (content.length <= MAX_REPORT_LENGTH) return content;
+  const cut = content.slice(0, content.lastIndexOf('\n', MAX_REPORT_LENGTH));
+  return `${cut}\n\n_The report is too long for one issue, so the rest is left out. \`npm run check\` shows how many texts are missing per language._\n`;
+}
+
 /** Returns the reviewed keys whose English changed, taken from the run summary */
 async function readNeedsReviewLines(summaryPath) {
   if (typeof summaryPath !== 'string' || !existsSync(summaryPath)) return [];
@@ -71,9 +80,9 @@ async function main() {
     ...(groups.length ? ['## Missing translations', '', ...groups.flatMap(formatGroup)] : []),
   ];
   const content = body.join('\n');
-  // The hash leaves out the run link, so the workflow comments only when the findings change
+  // The hash leaves out the run link, so the workflow comments only when the findings change. It covers the full report, also the part that is cut
   const findingsHash = hashText(content.replace(/^Last updated by .*$/m, ''));
-  await writeFile(outputPath, `${content}\n<!-- report-hash: ${findingsHash} -->\n`);
+  await writeFile(outputPath, `${limitLength(content)}\n<!-- report-hash: ${findingsHash} -->\n`);
   console.log(`${total} missing texts in ${groups.length} files`);
 }
 
